@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { SectionReveal } from "@/components/landing/SectionReveal";
 import { SitePage } from "@/components/landing/SitePage";
-import { getIndustryBySlug, industries } from "@/lib/industries-data";
+import { getIndustryBySlug, industries, industryChannelId } from "@/lib/industries-data";
 import { getRecipesByIndustrySlug, recipeSummaryModules } from "@/lib/recipes-data";
 import { getUseCasesByIndustrySlug } from "@/lib/use-cases-data";
 
@@ -51,13 +51,13 @@ export default async function IndustryPage({ params }: IndustryPageProps) {
       <section className="relative border-b border-white/10 px-5 pb-20 pt-32 sm:px-8 lg:pb-28 lg:pt-40">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgba(127,212,255,0.11),transparent_34rem)]" />
         <div className="relative mx-auto max-w-7xl">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-steel transition duration-200 hover:text-platinum"
+          <a
+            href={`/#${industryChannelId(industry.slug)}`}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-steel transition duration-200 hover:text-platinum"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
-            Back to AgentCoach
-          </Link>
+            Back to industry channels
+          </a>
           <p className="mt-16 text-sm font-semibold uppercase text-ion">{industry.name}</p>
           <h1 className="mt-6 max-w-5xl text-balance text-5xl font-semibold leading-none text-platinum sm:text-7xl">
             {industry.tagline}
