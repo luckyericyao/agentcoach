@@ -330,3 +330,7 @@ export const industries: Industry[] = [
 export function getIndustryBySlug(slug: string) {
   return industries.find((industry) => industry.slug === slug);
 }
+
+export function industryChannelId(slug: string) {
+  return `industry-channel-${slug}`;
+}

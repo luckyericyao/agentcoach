@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { industryChannelId } from "@/lib/industries-data";
 import type { AgentRecipe } from "@/lib/recipes-data";
 import { recipePreviewPath } from "@/lib/recipe-sample";
 import { RecipePreview } from "@/components/recipes/RecipePreview";
@@ -218,10 +219,14 @@ export function LandingPage() {
           <div className="mt-14 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {channels.map((channel, index) => {
               const Icon = channel.icon;
+              const channelId = industryChannelId(channel.slug);
               return (
                 <Link
                   href={`/industries/${channel.slug}`}
                   key={channel.name}
+                  id={channelId}
+                  data-industry-channel
+                  aria-labelledby={`${channelId}-title`}
                   className="block"
                 >
                   <motion.article
@@ -239,7 +244,7 @@ export function LandingPage() {
                         Channel
                       </span>
                     </div>
-                    <h3 className="mt-10 text-2xl font-semibold leading-tight text-platinum">
+                    <h3 id={`${channelId}-title`} className="mt-10 text-2xl font-semibold leading-tight text-platinum">
                       {channel.name}
                     </h3>
                     <p className="mt-3 text-pretty text-sm leading-6 text-steel">

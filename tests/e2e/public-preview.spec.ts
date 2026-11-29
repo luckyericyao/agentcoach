@@ -194,6 +194,27 @@ test("each industry opens its matching recipe and preserves navigation context",
   }
 });
 
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`industry return with JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test("the return link restores the matching channel and keyboard order", async ({ page }) => {
+      await page.goto("/industries/finance-market-research");
+      await page.getByRole("link", { name: "Back to industry channels", exact: true }).press("Enter");
+      await expect(page).toHaveURL((url) => url.pathname === "/" && url.hash === "#industry-channel-finance-market-research");
+      const main = page.getByRole("main");
+      const card = main.getByRole("link", { name: "Finance & Market Research", exact: true });
+      await expect(card).toBeFocused();
+      const title = card.getByRole("heading", { name: "Finance & Market Research", exact: true });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      expect(await title.evaluate((element) => element.getBoundingClientRect().top >=
+        (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      await page.keyboard.press("Tab");
+      await expect(main.getByRole("link", { name: "Coding & Automation", exact: true })).toBeFocused();
+    });
+  });
+}
+
 test("catalog GET filters work when JavaScript is enabled but app scripts fail", async ({ page }) => {
   let blockedScripts = 0;
   await page.route("**/_next/static/**", (route) => {
