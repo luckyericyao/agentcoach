@@ -39,6 +39,18 @@ describe("recipe search and URL filters", () => {
     expect(filterRecipes(agentRecipes, { ...defaultRecipeFilters, query: "EARNINGS transcript" })).toHaveLength(1);
     expect(filterRecipes(agentRecipes, { ...defaultRecipeFilters, query: "[.*]" })).toHaveLength(0);
   });
+  it.each([
+    ["metric comparison table", "finance-earnings-call-analyst"],
+    ["ownership matrix", "enterprise-workflow-architect-agent"],
+    ["proposed PR summary", "codex-full-stack-builder-agent"],
+  ])("finds the sample that produces %s", (query, slug) => {
+    const filters = { ...defaultRecipeFilters, query };
+    const results = filterRecipes(agentRecipes, filters);
+    expect(results.map((recipe) => recipe.slug)).toEqual([slug]);
+    const [result] = results;
+    expect(filterRecipes(agentRecipes, { ...filters, industry: result.industrySlug })).toEqual([result]);
+    expect(filterRecipes(agentRecipes, { ...filters, industry: "biotech-pharma" })).toEqual([]);
+  });
   it("promotes complete title matches while preserving the order of other matches", () => {
     const filters = { ...defaultRecipeFilters, query: "workflow" };
     expect(filterRecipes(agentRecipes, filters).map(({ slug }) => slug)).toEqual([

@@ -66,7 +66,7 @@ export function filterRecipes(recipes: AgentRecipe[], filters: RecipeFilters) {
       titleMatches.push(recipe);
       continue;
     }
-    const details = normalizeRecipeSearch([recipe.domain, recipe.useCase, recipe.shortDescription,
+    const details = normalizeRecipeSearch([recipe.domain, recipe.useCase, recipe.shortDescription, recipe.outputFormat,
       ...recipe.inputExamples, ...recipe.outputExamples, ...recipe.requiredTools].join(" "));
     if (terms.every((term) => name.includes(term) || details.includes(term))) otherMatches.push(recipe);
   }

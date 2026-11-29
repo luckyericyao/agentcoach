@@ -382,6 +382,20 @@ test.describe("public first render without JavaScript", () => {
     expect(new URL(page.url()).searchParams.get("q")).toBe("workflow");
   });
 
+  test("a no-script search finds a documented deliverable and retains its query", async ({ page }) => {
+    const query = "ownership matrix";
+    await page.goto("/recipes");
+    const search = page.getByRole("search", { name: "Recipe filters" });
+    await search.getByRole("searchbox", { name: "Search recipes" }).fill(query);
+    await search.getByRole("button", { name: "Show results", exact: true }).press("Enter");
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === query && url.hash === "#recipe-results");
+    await expect(page.getByRole("status")).toHaveText("1 sample recipe");
+    const name = "Enterprise Workflow Architect Agent";
+    await page.getByRole("link", { name: `Preview ${name}`, exact: true }).press("Enter");
+    await expect(page.getByRole("article", { name, exact: true }).locator('[data-recipe-module="output"]')).toContainText(query);
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === query && url.hash === "#recipe-preview");
+  });
+
   test("catalog cards expose example inputs and outputs without JavaScript at every layout width", async ({ page }, testInfo) => {
     for (const [width, columns] of [[320, 1], [900, 2], [1440, 3]]) {
       await page.setViewportSize({ width, height: 900 });

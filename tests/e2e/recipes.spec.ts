@@ -94,6 +94,17 @@ test("quick keyboard navigation keeps catalog results and the next preview actio
   await expect(page).toHaveURL(/\/recipes$/);
 });
 
+test("search by a deliverable finds the recipe and its documented output", async ({ page }) => {
+  await page.goto("/recipes?featured=1&industry=finance-market-research");
+  const query = "metric comparison table";
+  await page.getByRole("searchbox", { name: "Search recipes" }).fill(query);
+  await expect(page.getByRole("status")).toHaveText("1 sample recipe");
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ q: query, industry: "finance-market-research", featured: "1" });
+  await page.getByRole("link", { name: `Preview ${finance}`, exact: true }).click();
+  const preview = page.getByRole("dialog", { name: finance, exact: true });
+  await expect(preview.locator('[data-recipe-module="output"]')).toContainText(query);
+});
+
 test("recipe preview has all eight modules, traps keyboard focus, and restores its trigger", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
