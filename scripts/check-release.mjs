@@ -19,7 +19,7 @@ const targets = [{ path: "/" }, { path: "/recipes" }];
 if (mode === "--catalog") {
   const { industries } = await import("../src/lib/industries-data.ts");
   const { agentRecipes } = await import("../src/lib/recipes-data.ts");
-  const { recipeShareImagePath } = await import("../src/lib/recipe-share-image.ts");
+  const { recipeShareImagePath, recipeShareImageSize } = await import("../src/lib/recipe-share-image.ts");
   for (const { slug } of industries) {
     targets.push({ path: `/industries/${encodeURIComponent(slug)}`, type: "text/html" });
   }
@@ -35,33 +35,42 @@ if (mode === "--catalog") {
       type: "text/markdown",
       disposition: `attachment; filename="agentcoach-${slug}-sample-v1.md"`,
       sample: { slug, name },
-    }, { path: recipeShareImagePath(slug), type: "image/png" });
+    }, { path: recipeShareImagePath(slug), type: "image/png", imageSize: recipeShareImageSize });
   }
 }
 
 const attachmentLimit = 64 * 1024;
+const shareImageLimit = 200_000;
+const pngSignature = Buffer.from("89504e470d0a1a0a", "hex");
+const pngEnd = Buffer.from("0000000049454e44ae426082", "hex");
 const moduleKeys = [
   "systemInstruction", "workflow", "inputTemplate", "outputFormat",
   "requiredTools", "evaluationCriteria", "riskBoundary", "deploymentOption",
 ];
 
-async function readAttachment(response) {
+async function readBoundedBody(response, limit) {
   const reader = response.body?.getReader();
-  if (!reader) return "";
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  if (!reader) return Buffer.alloc(0);
+  const chunks = [];
   let size = 0;
-  let text = "";
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) return text + decoder.decode();
+      if (done) return Buffer.concat(chunks, size);
       size += value.byteLength;
-      if (size > attachmentLimit) return null;
-      text += decoder.decode(value, { stream: true });
+      if (size > limit) return null;
+      chunks.push(value);
     }
   } finally {
     reader.releaseLock();
   }
+}
+
+function matchesPngEnvelope(body, { width, height }) {
+  return body.length > 45 && body.subarray(0, 8).equals(pngSignature)
+    && body.readUInt32BE(8) === 13 && body.toString("ascii", 12, 16) === "IHDR"
+    && body.readUInt32BE(16) === width && body.readUInt32BE(20) === height
+    && body.subarray(-pngEnd.length).equals(pngEnd);
 }
 
 function matchesSampleJson(text, { slug, name }) {
@@ -102,7 +111,7 @@ async function requestHeaders(path) {
   }
 }
 
-async function checkResponse(response, { type, disposition, sample }) {
+async function checkResponse(response, { type, disposition, sample, imageSize }) {
   const actual = response.headers.get("x-agentcoach-revision");
   if (response.status !== 200 || actual !== expected) {
     const reported = actual && /^[a-f0-9]{40}$/.test(actual) ? actual : "unavailable";
@@ -114,15 +123,26 @@ async function checkResponse(response, { type, disposition, sample }) {
   if (disposition && response.headers.get("content-disposition") !== disposition) {
     return "expected the catalog attachment filename.";
   }
-  if (!sample) return null;
+  if (!sample && !imageSize) return null;
 
+  let body;
+  try {
+    body = await readBoundedBody(response, imageSize ? shareImageLimit : attachmentLimit);
+  } catch {
+    return imageSize ? "could not read the share image body." : "could not read the attachment body.";
+  }
+  if (imageSize) {
+    if (body === null) return `share image exceeds ${shareImageLimit} bytes.`;
+    return matchesPngEnvelope(body, imageSize) ? null :
+      `expected a ${imageSize.width}x${imageSize.height} PNG with a complete envelope.`;
+  }
+  if (body === null) return "attachment exceeds 64 KiB.";
   let text;
   try {
-    text = await readAttachment(response);
+    text = new TextDecoder("utf-8", { fatal: true }).decode(body);
   } catch {
     return "could not read the UTF-8 attachment body.";
   }
-  if (text === null) return "attachment exceeds 64 KiB.";
   const matches = type === "application/json" ? matchesSampleJson(text, sample) : matchesSampleBrief(text, sample);
   return matches ? null : "attachment body does not match the public sample contract.";
 }
