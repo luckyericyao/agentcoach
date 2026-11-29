@@ -455,8 +455,9 @@ response arrives; an unexpected status, revision, or header fails immediately.
 Add `--catalog` after the SHA to check the six public industry pages and every JSON
 attachment, Markdown brief, and share image for the same revision and expected
 response headers. For JSON and Markdown it also checks sample identity and
-human-review boundaries and rejects attachments larger than 64 KiB. The full
-browser suite separately checks complete
+human-review boundaries and rejects attachments larger than 64 KiB. For share
+images it checks the PNG signature, declared dimensions, and end marker within
+a 200,000-byte limit. The full browser suite separately checks complete
 attachment content and PNG decoding. A missing platform revision is reported as
 unavailable.
 This check requires no hosting changes and does not test account access or email delivery.

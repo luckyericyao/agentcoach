@@ -1,10 +1,13 @@
 import { readFile } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import { promisify } from "node:util";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { industries } from "../../src/lib/industries-data";
 import type { RecipeWorkedExample } from "../../src/lib/recipe-examples";
 import { createRecipeMarkdown } from "../../src/lib/recipe-markdown";
 import { agentRecipes } from "../../src/lib/recipes-data";
+import { recipeShareImagePath } from "../../src/lib/recipe-share-image";
 import { createRecipeSample, recipeSampleFilename } from "../../src/lib/recipe-sample";
 import { fixtureReleaseRevision } from "../fixtures/release-revision";
 
@@ -30,6 +33,52 @@ test("the release check requires the exact deployed revision", async ({ request,
   for (const path of ["/login", "/account"]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.headers()["x-agentcoach-revision"], path).toBeUndefined();
+  }
+});
+
+test("the release check rejects invalid share image bodies even with matching headers", async ({ baseURL }) => {
+  const [nonPng, wrongSize, truncated, oversized] = agentRecipes.map(({ slug }) => recipeShareImagePath(slug));
+  const server = createServer(async (request, response) => {
+    try {
+      const url = new URL(baseURL!);
+      url.pathname = request.url!;
+      const upstream = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(3000) });
+      for (const header of ["content-type", "content-disposition", "x-agentcoach-revision"]) {
+        const value = upstream.headers.get(header);
+        if (value) response.setHeader(header, value);
+      }
+      let body = Buffer.from(await upstream.arrayBuffer());
+      if (url.pathname === nonPng) body = Buffer.from("Not a PNG");
+      if (url.pathname === wrongSize) body.writeUInt32BE(1199, 16);
+      if (url.pathname === truncated) body = body.subarray(0, -12);
+      if (url.pathname === oversized) body = Buffer.alloc(200_001);
+      response.writeHead(upstream.status).end(body);
+    } catch {
+      response.writeHead(502).end();
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing local verification address");
+    const result = await promisify(execFile)(process.execPath, ["scripts/check-release.mjs", `http://127.0.0.1:${address.port}`,
+      fixtureReleaseRevision, "--catalog"], { encoding: "utf8", timeout: 15_000 }).then(
+      ({ stdout, stderr }) => ({ code: 0, stdout, stderr }),
+      ({ code, stdout, stderr }) => ({ code, stdout, stderr }),
+    );
+    expect(result.code).toBe(1);
+    const failures = result.stderr.split("\n").filter((line: string) => line.startsWith("FAIL "));
+    expect(failures).toEqual([
+      ...[nonPng, wrongSize, truncated].map((path) => `FAIL ${path}: expected a 1200x630 PNG with a complete envelope.`),
+      `FAIL ${oversized}: share image exceeds 200000 bytes.`,
+    ]);
+    expect(result.stdout.split("\n").filter((line: string) => line.startsWith("PASS ")))
+      .toHaveLength(2 + industries.length + 3 * agentRecipes.length - failures.length);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
 
