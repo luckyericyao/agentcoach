@@ -19,8 +19,8 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Native recipe links must bring the focused section into view before the next Tab. */
-html:has(#recipe-preview:target, #recipe-results:target) {
+/* Recipe navigation must bring the focused control into view before the next Tab. */
+html:has(#recipe-preview:target, #recipe-results:target, [data-recipe-catalog] :focus-visible) {
   scroll-behavior: auto;
 }
 
