@@ -69,6 +69,31 @@ test("typing a query puts full title matches first and clearing it restores the 
   await expect(page.getByRole("region", { name: "Recipe results" })).toBeFocused();
 });
 
+test("quick keyboard navigation keeps catalog results and the next preview action in view", async ({ page }) => {
+  await page.goto("/recipes?featured=1");
+  const results = page.getByRole("region", { name: "Recipe results" });
+  const preview = page.getByRole("link", { name: `Preview ${biotech}`, exact: true });
+  const visibleBelowHeader = () => page.evaluate(() => {
+    const bounds = document.activeElement?.getBoundingClientRect();
+    const headerBottom = document.querySelector("body header")?.getBoundingClientRect().bottom ?? 0;
+    return !!bounds && bounds.top >= headerBottom && bounds.bottom <= window.innerHeight;
+  });
+
+  for (const [button, count] of [["Show results", 4], ["Reset filters", 6]] as const) {
+    const action = page.getByRole("button", { name: button, exact: true });
+    await action.focus();
+    await action.evaluate((element) => element.scrollIntoView({ block: "end", behavior: "instant" }));
+    await page.keyboard.press("Enter");
+    expect(await visibleBelowHeader(), `${button}: results visible immediately`).toBe(true);
+    await expect(results).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(await visibleBelowHeader(), `${button}: next action visible immediately`).toBe(true);
+    await expect(preview).toBeFocused();
+    await expect(page.getByRole("status")).toHaveText(`${count} sample recipes`);
+  }
+  await expect(page).toHaveURL(/\/recipes$/);
+});
+
 test("recipe preview has all eight modules, traps keyboard focus, and restores its trigger", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

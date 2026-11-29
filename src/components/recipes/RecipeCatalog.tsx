@@ -64,8 +64,14 @@ export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
     }
   }
 
+  function focusResults() {
+    const target = results.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+
   return (
-    <div>
+    <div data-recipe-catalog>
       {unavailablePreview ? (
         <section aria-labelledby="unavailable-recipe-title"
           className="mb-6 flex flex-col items-start gap-3 border-l-2 border-ember/50 bg-white/[0.04] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -82,12 +88,12 @@ export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
       <form id={resetForm} action="/recipes#recipe-results" method="get" onSubmit={(event) => {
         event.preventDefault();
         updateFilters(defaultRecipeFilters);
-        results.current?.focus();
+        focusResults();
       }} />
       <form action="/recipes#recipe-results" method="get" role="search" aria-label="Recipe filters"
         className="border-y border-white/10 py-5" onSubmit={(event) => {
           event.preventDefault();
-          results.current?.focus();
+          focusResults();
         }}>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_10rem]">
           <label className="grid gap-2 text-sm font-medium text-platinum md:col-span-2 lg:col-span-1" htmlFor="recipe-search">
