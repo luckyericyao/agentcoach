@@ -314,6 +314,25 @@ test("catalog GET filters work when JavaScript is enabled but app scripts fail",
 test.describe("public first render without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
+  test("missing pages stay non-indexed 404s with working catalog and home links", async ({ page }) => {
+    for (const [path, name, destination] of [
+      ["/unavailable-public-page", "Browse Agent Recipes", "/recipes"],
+      ["/industries/unavailable-channel", "Return home", "/"],
+    ]) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(404);
+      expect(response?.headers()["set-cookie"], path).toBeUndefined();
+      expect(await page.locator('meta[name="robots"][content*="noindex"]').count(), path).toBeGreaterThan(0);
+      const main = page.getByRole("main");
+      await expectPainted(main.getByRole("heading", { name: "Page not found.", exact: true }));
+      await expect(main).not.toContainText(path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
+      await main.getByRole("link", { name, exact: true }).press("Enter");
+      await expect(page).toHaveURL(destination);
+      expect((await page.request.head(destination)).status()).toBe(200);
+    }
+  });
+
   test("the homepage, industry links and catalog are painted and navigable", async ({ page }, testInfo) => {
     await page.goto("/");
     const hero = page.locator("#hero");

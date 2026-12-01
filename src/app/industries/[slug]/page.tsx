@@ -15,6 +15,8 @@ type IndustryPageProps = {
   }>;
 };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return industries.map((industry) => ({
     slug: industry.slug,
