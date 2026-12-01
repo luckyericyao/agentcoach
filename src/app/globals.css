@@ -20,7 +20,7 @@ html {
 }
 
 /* Focused catalog destinations must be in view before the next Tab. */
-html:has(#recipe-preview:target, #recipe-results:target, [data-recipe-catalog] :focus-visible, [data-industry-channel]:target) {
+html:has(#recipe-preview:target, #recipe-previews:target, #recipe-results:target, [data-recipe-catalog] :focus-visible, [data-industry-channel]:target) {
   scroll-behavior: auto;
 }
 

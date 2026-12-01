@@ -244,8 +244,29 @@ test("each industry opens its matching recipe and preserves navigation context",
 });
 
 for (const javaScriptEnabled of [true, false]) {
-  test.describe(`industry return with JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
+  test.describe(`industry navigation with JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
     test.use({ javaScriptEnabled });
+
+    test("the sample shortcut brings the recipe section and next Tab into view", async ({ page }) => {
+      await page.goto("/industries/biotech-pharma");
+      const shortcut = page.getByRole("link", { name: "See sample recipes", exact: true });
+      await shortcut.focus();
+      await shortcut.evaluate((element) => element.scrollIntoView({ block: "end", behavior: "instant" }));
+      await page.keyboard.press("Enter");
+      const samples = page.getByRole("region", { name: "Recipe previews for Biotech.", exact: true });
+      const inView = (element: Element) => {
+        const title = element.getBoundingClientRect();
+        return title.top >= (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) && title.bottom <= innerHeight;
+      };
+      expect(new URL(page.url()).hash).toBe("#recipe-previews");
+      expect(await samples.getByRole("heading", { level: 2 }).evaluate(inView)).toBe(true);
+      await expect(samples).toBeFocused();
+      await expect(samples).toHaveCSS("outline-style", "solid");
+      await page.keyboard.press("Tab");
+      const preview = samples.getByRole("link", { name: "Preview Biotech BD Meeting Prep Agent", exact: true });
+      expect(await preview.evaluate(inView)).toBe(true);
+      await expect(preview).toBeFocused();
+    });
 
     test("the return link restores the matching channel and keyboard order", async ({ page }) => {
       await page.goto("/industries/finance-market-research");
