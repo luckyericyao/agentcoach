@@ -6,6 +6,7 @@ import { SectionReveal } from "@/components/landing/SectionReveal";
 import { SitePage } from "@/components/landing/SitePage";
 import { getIndustryBySlug, industries, industryChannelId } from "@/lib/industries-data";
 import { getRecipesByIndustrySlug, recipeSummaryModules } from "@/lib/recipes-data";
+import { recipePreviewPath } from "@/lib/recipe-sample";
 import { getUseCasesByIndustrySlug } from "@/lib/use-cases-data";
 
 type IndustryPageProps = {
@@ -45,6 +46,7 @@ export default async function IndustryPage({ params }: IndustryPageProps) {
 
   const useCases = getUseCasesByIndustrySlug(industry.slug);
   const recipes = getRecipesByIndustrySlug(industry.slug);
+  const recipeFilters = new URLSearchParams({ industry: industry.slug }).toString();
 
   return (
     <SitePage>
@@ -66,10 +68,10 @@ export default async function IndustryPage({ params }: IndustryPageProps) {
             {industry.description}
           </p>
           {recipes.length ? (
-            <Link href="#recipe-previews"
+            <a href="#recipe-previews"
               className="mt-7 inline-flex min-h-12 items-center gap-2 rounded bg-platinum px-5 text-sm font-semibold text-carbon transition hover:bg-white">
               See sample recipes<ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
+            </a>
           ) : null}
         </div>
       </section>
@@ -181,11 +183,12 @@ export default async function IndustryPage({ params }: IndustryPageProps) {
         </div>
       </SectionReveal>
 
-      <SectionReveal id="recipe-previews" className="border-b border-white/10 px-5 py-20 sm:px-8 lg:py-28">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.86fr_1fr]">
+      <SectionReveal className="border-b border-white/10 px-5 py-20 sm:px-8 lg:py-28">
+        <div id="recipe-previews" tabIndex={-1} role="region" aria-labelledby="recipe-previews-title"
+          className="mx-auto grid max-w-7xl gap-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ion lg:grid-cols-[0.86fr_1fr]">
           <div>
             <p className="text-sm font-semibold text-ion">Example Agent Recipes</p>
-            <h2 className="mt-5 text-balance text-4xl font-semibold leading-tight text-platinum sm:text-5xl">
+            <h2 id="recipe-previews-title" className="mt-5 text-balance text-4xl font-semibold leading-tight text-platinum sm:text-5xl">
               Recipe previews for {industry.shortName}.
             </h2>
             <p className="mt-7 text-pretty text-lg leading-8 text-steel">
@@ -213,13 +216,13 @@ export default async function IndustryPage({ params }: IndustryPageProps) {
                       </span>
                     ))}
                   </div>
-                  <Link
-                    href={{ pathname: "/recipes", query: { industry: industry.slug, recipe: recipe.slug }, hash: "recipe-preview" }}
+                  <a
+                    href={`${recipePreviewPath(recipe.slug, recipeFilters)}#recipe-preview`}
                     aria-label={`Preview ${recipe.name}`}
                     className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-platinum transition hover:text-ion"
                   >
                     Preview recipe<ArrowRight aria-hidden="true" className="size-4" />
-                  </Link>
+                  </a>
                 </article>
               ))
             ) : (
