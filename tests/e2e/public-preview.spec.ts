@@ -36,17 +36,23 @@ test("the release check requires the exact deployed revision", async ({ request,
   }
 });
 
-test("the release check rejects invalid share image bodies even with matching headers", async ({ baseURL }) => {
-  const [nonPng, wrongSize, truncated, oversized] = agentRecipes.map(({ slug }) => recipeShareImagePath(slug));
+test("the release check rejects public header and share image regressions with a matching revision", async ({ baseURL }) => {
+  const [nonPng, wrongSize, truncated, oversized, indexedImage] = agentRecipes.map(({ slug }) => recipeShareImagePath(slug));
+  const untaggedSample = `/recipes/samples/${agentRecipes[0].slug}`;
+  const cookie = "fixture-session=not-a-real-session";
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(baseURL!);
       url.pathname = request.url!;
       const upstream = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(3000) });
-      for (const header of ["content-type", "content-disposition", "x-agentcoach-revision"]) {
+      for (const header of ["content-type", "content-disposition", "x-agentcoach-revision", "x-robots-tag"]) {
         const value = upstream.headers.get(header);
         if (value) response.setHeader(header, value);
       }
+      if (url.pathname === "/") response.setHeader("content-type", "application/json");
+      if (url.pathname === "/recipes") response.setHeader("set-cookie", cookie);
+      if (url.pathname === untaggedSample) response.removeHeader("x-robots-tag");
+      if (url.pathname === indexedImage) response.setHeader("x-robots-tag", "index");
       let body = Buffer.from(await upstream.arrayBuffer());
       if (url.pathname === nonPng) body = Buffer.from("Not a PNG");
       if (url.pathname === wrongSize) body.writeUInt32BE(1199, 16);
@@ -72,9 +78,14 @@ test("the release check rejects invalid share image bodies even with matching he
     expect(result.code).toBe(1);
     const failures = result.stderr.split("\n").filter((line: string) => line.startsWith("FAIL "));
     expect(failures).toEqual([
+      "FAIL /: expected Content-Type text/html.",
+      "FAIL /recipes: unexpected Set-Cookie on a public response.",
+      `FAIL ${untaggedSample}: expected X-Robots-Tag to include noindex.`,
       ...[nonPng, wrongSize, truncated].map((path) => `FAIL ${path}: expected a 1200x630 PNG with a complete envelope.`),
       `FAIL ${oversized}: share image exceeds 200000 bytes.`,
+      `FAIL ${indexedImage}: expected X-Robots-Tag to include noindex.`,
     ]);
+    expect(result.stdout + result.stderr).not.toContain(cookie);
     expect(result.stdout.split("\n").filter((line: string) => line.startsWith("PASS ")))
       .toHaveLength(2 + industries.length + 3 * agentRecipes.length - failures.length);
   } finally {

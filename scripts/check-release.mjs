@@ -15,7 +15,7 @@ if (!origin || !expected || !/^[a-f0-9]{40}$/.test(expected) || (mode !== undefi
   process.exit(1);
 }
 
-const targets = [{ path: "/" }, { path: "/recipes" }];
+const targets = [{ path: "/", type: "text/html" }, { path: "/recipes", type: "text/html" }];
 if (mode === "--catalog") {
   const { industries } = await import("../src/lib/industries-data.ts");
   const { agentRecipes } = await import("../src/lib/recipes-data.ts");
@@ -120,10 +120,13 @@ async function checkResponse(response, { type, disposition, sample, imageSize })
 
   const mediaType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (type && mediaType !== type) return `expected Content-Type ${type}.`;
+  if (response.headers.has("set-cookie")) return "unexpected Set-Cookie on a public response.";
   if (disposition && response.headers.get("content-disposition") !== disposition) {
     return "expected the catalog attachment filename.";
   }
   if (!sample && !imageSize) return null;
+  const robots = response.headers.get("x-robots-tag")?.toLowerCase().split(",").map((rule) => rule.trim());
+  if (!robots?.includes("noindex")) return "expected X-Robots-Tag to include noindex.";
 
   let body;
   try {

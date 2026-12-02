@@ -449,13 +449,15 @@ git fetch origin
 npm run check:release -- https://agentcoach-three.vercel.app "$(git rev-parse origin/main)"
 ```
 
-The check makes only GET requests, follows no redirects, and fails unless both
-pages return HTTP 200 with the expected full SHA. It retries once only if no HTTP
-response arrives; an unexpected status, revision, or header fails immediately.
+The check makes only GET requests, follows no redirects, and requires HTML, HTTP
+200, the expected full SHA, and no `Set-Cookie` on either public page. It retries
+once only if no HTTP response arrives; an unexpected status, revision, or header
+fails immediately.
 Add `--catalog` after the SHA to check the six public industry pages and every JSON
 attachment, Markdown brief, and share image for the same revision and expected
-response headers. For JSON and Markdown it also checks sample identity and
-human-review boundaries and rejects attachments larger than 64 KiB. For share
+response headers. None may set cookies, and the downloadable assets and share
+images must also send `X-Robots-Tag: noindex`. For JSON and Markdown it checks
+sample identity and human-review boundaries and rejects attachments over 64 KiB. For share
 images it checks the PNG signature, declared dimensions, and end marker within
 a 200,000-byte limit. The full browser suite separately checks complete
 attachment content and PNG decoding. A missing platform revision is reported as
