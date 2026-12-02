@@ -469,13 +469,14 @@ test.describe("public first render without JavaScript", () => {
   test("pasted punctuation does not hide a matching sample before JavaScript", async ({ page }) => {
     await page.goto("/recipes");
     const search = page.getByLabel("Search recipes", { exact: true });
-    const query = "earnings, call";
-    await search.fill(query);
-    await page.getByRole("button", { name: "Show results", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText("1 sample recipe");
-    await expect(page.getByRole("heading", { name: "Finance Earnings Call Analyst", exact: true })).toBeVisible();
-    await expect(search).toHaveValue(query);
-    expect(new URL(page.url()).searchParams.get("q")).toBe(query);
+    for (const query of ["earnings, call", "10-Q/10-K", "metric comparison table."]) {
+      await search.fill(query);
+      await page.getByRole("button", { name: "Show results", exact: true }).press("Enter");
+      await expect(page.getByRole("status")).toHaveText("1 sample recipe");
+      await expect(page.getByRole("heading", { name: "Finance Earnings Call Analyst", exact: true })).toBeVisible();
+      await expect(search).toHaveValue(query);
+      expect(new URL(page.url()).searchParams.get("q")).toBe(query);
+    }
   });
 
   test("full title matches appear first on a shared search URL before JavaScript", async ({ page }) => {

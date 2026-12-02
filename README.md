@@ -89,6 +89,8 @@ Show results and Reset filters navigate using ordinary GET form submissions.
 Search includes the documented output format as well as names, input and output
 examples, and tool context. Titles containing every search term rank first;
 other matches keep the default catalog order. Filters apply before ordering.
+Common pasted punctuation, such as slashes and sentence endings, does not
+prevent a match or change the original text in the URL.
 The verified filter
 currently has an explicit empty state because no sample is independently verified.
 

@@ -41,7 +41,8 @@ export function recipeFiltersQuery(filters: RecipeFilters) {
 
 function normalizeRecipeSearch(value: string) {
   return value.normalize("NFKC").toLowerCase()
-    .replace(/[\p{Pd},;:()"\u201c\u201d]+/gu, " ")
+    .replace(/[\p{Pd},;:()"\u201c\u201d/!?]+/gu, " ")
+    .replace(/\.+(?=\s|$)/g, " ")
     .replace(/[\u2018\u2019]/g, "'");
 }
 
