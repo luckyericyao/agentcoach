@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Copy, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Copy, X } from "lucide-react";
 import Link from "next/link";
 import { useEarlyAccessMode } from "@/components/landing/EarlyAccessMode";
+import { publicSiteOrigin } from "@/lib/public-site";
 import { getRecipeWorkedExample } from "@/lib/recipe-examples";
 import type { AgentRecipe } from "@/lib/recipes-data";
 import { recipePreviewPath } from "@/lib/recipe-sample";
@@ -176,6 +177,15 @@ function RecipeSampleActions({ recipe, inline }: { recipe: AgentRecipe; inline: 
   const [manualLink, setManualLink] = useState("");
   const linkId = useId();
   const linkInput = useRef<HTMLInputElement>(null);
+  const shareUrl = inline ? new URL(recipePreviewPath(recipe.slug), publicSiteOrigin).href : manualLink;
+  const linkField = (
+    <div className="mt-3 grid gap-2">
+      <label htmlFor={linkId} className="text-sm font-medium text-platinum">Recipe link</label>
+      <input ref={linkInput} id={linkId} type="text" inputMode="url" readOnly value={shareUrl}
+        onFocus={(event) => event.currentTarget.select()}
+        className="h-12 min-w-0 w-full rounded border border-white/20 bg-carbon px-3 text-sm text-platinum" />
+    </div>
+  );
 
   useEffect(() => {
     if (manualLink) linkInput.current?.focus();
@@ -207,14 +217,14 @@ function RecipeSampleActions({ recipe, inline }: { recipe: AgentRecipe; inline: 
       {!inline ? <p role="status" aria-live="polite" className="mt-2 min-h-5 text-xs leading-5 text-ion">
         {copied ? "Recipe link copied." : manualLink ? "Clipboard unavailable. Recipe link:" : ""}
       </p> : null}
-      {manualLink ? (
-        <div className="mt-3 grid gap-2">
-          <label htmlFor={linkId} className="text-sm font-medium text-platinum">Recipe link</label>
-          <input ref={linkInput} id={linkId} type="url" readOnly value={manualLink}
-            onFocus={(event) => event.currentTarget.select()}
-            className="h-12 min-w-0 w-full rounded border border-white/20 bg-carbon px-3 text-sm text-platinum" />
-        </div>
-      ) : null}
+      {inline ? (
+        <details className="group mt-3">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded border border-white/20 px-3 text-sm font-medium text-platinum transition hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+            Share recipe<ChevronDown aria-hidden="true" className="size-4 group-open:rotate-180" />
+          </summary>
+          {linkField}
+        </details>
+      ) : manualLink ? linkField : null}
     </div>
   );
 }

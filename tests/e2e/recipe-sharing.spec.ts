@@ -107,6 +107,8 @@ test("blocked clipboard exposes a selectable link inside the accessible preview"
   await expect(input).toHaveValue(`http://127.0.0.1:3100/recipes?recipe=${slug}`);
   await expect(input).toHaveAttribute("readonly", "");
   await expect(input).toBeFocused();
+  expect(await input.evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd]))
+    .toEqual([0, (await input.inputValue()).length]);
   await expect(dialog.getByRole("status")).toContainText("Clipboard unavailable.");
   await page.screenshot({ path: testInfo.outputPath("manual-share-link.png") });
   await page.keyboard.press("Escape");

@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { promisify } from "node:util";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { industries } from "../../src/lib/industries-data";
+import { publicSiteOrigin } from "../../src/lib/public-site";
 import type { RecipeWorkedExample } from "../../src/lib/recipe-examples";
 import { createRecipeMarkdown } from "../../src/lib/recipe-markdown";
 import { agentRecipes } from "../../src/lib/recipes-data";
@@ -589,7 +590,19 @@ test.describe("public first render without JavaScript", () => {
     await expect(preview.locator("[data-recipe-module]")).toHaveCount(8);
     await expect(preview.getByText("Human review required", { exact: true })).toBeVisible();
     await expect(preview.getByRole("button", { name: "Copy recipe link" })).toHaveCount(0);
-    await preview.locator("summary").press("Enter");
+    const previewUrl = page.url();
+    const shareField = preview.getByRole("textbox", { name: "Recipe link", exact: true });
+    await expect(shareField).toBeHidden();
+    await preview.locator("summary").filter({ hasText: "Share recipe" }).press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(shareField).toBeFocused();
+    await expect(shareField).toHaveAttribute("readonly", "");
+    await expect(shareField).toHaveValue(`${publicSiteOrigin}/recipes?recipe=${recipe}`);
+    await page.keyboard.press("ControlOrMeta+A");
+    expect(await shareField.evaluate((input: HTMLInputElement) =>
+      [input.selectionStart, input.selectionEnd])).toEqual([0, (await shareField.inputValue()).length]);
+    await expect(page).toHaveURL(previewUrl);
+    await preview.locator("summary").filter({ hasText: "Worked example" }).press("Enter");
     await expect(preview.getByRole("heading", { name: "Partnering meeting brief" })).toBeVisible();
 
     const downloaded = page.waitForEvent("download");
