@@ -24,7 +24,10 @@ it.each([
       response.destroy();
       return;
     }
-    response.writeHead(home ? status : 200, { "X-AgentCoach-Revision": home && wrongSha ? "b".repeat(40) : revision });
+    response.writeHead(home ? status : 200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-AgentCoach-Revision": home && wrongSha ? "b".repeat(40) : revision,
+    });
     response.end();
   });
   server.listen(0, "127.0.0.1");
@@ -71,6 +74,7 @@ it("fails a catalog check for mismatched public pages and broken or oversized at
     response.setHeader("X-AgentCoach-Revision", path === staleIndustry ? staleRevision : revision);
     const type = brief ? "text/markdown" : sample ? "application/json" : image && path !== broken ? "image/png" : "text/html";
     response.setHeader("Content-Type", path === wrongIndustryType ? "text/plain" : type);
+    if (sample || image) response.setHeader("X-Robots-Tag", "noindex");
     if (sample) {
       const slug = path.split("/")[3];
       const extension = brief && path !== wrongFilename ? "md" : "json";
