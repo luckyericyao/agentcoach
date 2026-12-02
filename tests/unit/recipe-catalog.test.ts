@@ -69,13 +69,16 @@ describe("recipe search and URL filters", () => {
     ["earnings, call", "finance-earnings-call-analyst"],
     ["full\u2011stack", "codex-full-stack-builder-agent"],
     ["\uff45arnings\uff0c call", "finance-earnings-call-analyst"],
+    ["10-Q/10-K", "finance-earnings-call-analyst"],
+    ["Full-Stack Builder Agent?", "codex-full-stack-builder-agent"],
+    ["ownership matrix.", "enterprise-workflow-architect-agent"],
   ])("matches pasted search text %s without changing the search URL", (query, slug) => {
     const filters = { ...defaultRecipeFilters, query };
     expect(filterRecipes(agentRecipes, filters).map((recipe) => recipe.slug)).toEqual([slug]);
     expect(new URLSearchParams(recipeFiltersQuery(filters)).get("q")).toBe(query);
   });
   it("does not treat nonempty separator-only queries as an empty search", () => {
-    expect(filterRecipes(agentRecipes, { ...defaultRecipeFilters, query: ", \u2013 ()" })).toEqual([]);
+    expect(filterRecipes(agentRecipes, { ...defaultRecipeFilters, query: ", \u2013 ()/?!..." })).toEqual([]);
     expect(filterRecipes(agentRecipes, { ...defaultRecipeFilters, query: " " })).toHaveLength(agentRecipes.length);
   });
   it("combines industry, featured, and maturity filters", () => {

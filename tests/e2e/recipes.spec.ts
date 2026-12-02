@@ -57,6 +57,11 @@ test("typing a query puts full title matches first and clearing it restores the 
   const search = page.getByLabel("Search recipes", { exact: true });
   const first = page.getByRole("article").first().getByRole("heading");
   await expect(first).toHaveText(biotech);
+  const punctuatedTitle = "Full-Stack Builder Agent?";
+  await search.fill(punctuatedTitle);
+  await expect(first).toHaveText("Codex Full-Stack Builder Agent");
+  await expect(page.getByRole("status")).toHaveText("1 sample recipe");
+  expect(new URL(page.url()).searchParams.get("q")).toBe(punctuatedTitle);
   await search.fill("workflow");
   await expect(first).toHaveText("Enterprise Workflow Architect Agent");
   await expect(page.getByRole("status")).toHaveText("5 sample recipes");
