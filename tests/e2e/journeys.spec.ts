@@ -218,14 +218,22 @@ test("invalid magic link shows a recoverable error", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Send Magic Link", exact: true })).toBeEnabled();
 });
 
-test("the skip link bypasses shared navigation and puts Tab inside recipe content", async ({ page }) => {
+test("the skip link brings recipe content and the next keyboard control into view from the page bottom", async ({ page }) => {
   await page.goto("/recipes");
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => scrollY)).toBeLessThanOrEqual(1);
   await expect(page.getByRole("main")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeFocused();
+  const search = page.getByRole("searchbox", { name: "Search recipes" });
+  expect(await search.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    return bounds.top >= (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) && bounds.bottom <= innerHeight;
+  })).toBe(true);
+  await expect(search).toBeFocused();
 });
 
 test("navigation marks the current page after a client-side route change", async ({ page }, testInfo) => {

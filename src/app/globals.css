@@ -19,8 +19,15 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Focused catalog destinations must be in view before the next Tab. */
-html:has(#recipe-preview:target, #recipe-previews:target, #recipe-results:target, [data-recipe-catalog] :focus-visible, [data-industry-channel]:target) {
+/* Keyboard navigation destinations must be in view before the next Tab. */
+html:has(
+  #main-content:target,
+  #recipe-preview:target,
+  #recipe-previews:target,
+  #recipe-results:target,
+  [data-recipe-catalog] :focus-visible,
+  [data-industry-channel]:target
+) {
   scroll-behavior: auto;
 }
 

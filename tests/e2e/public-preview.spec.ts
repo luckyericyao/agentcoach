@@ -375,18 +375,26 @@ test.describe("public first render without JavaScript", () => {
     await expectPainted(page.getByRole("heading", { name: "Biotech BD Meeting Prep Agent", exact: true }));
   });
 
-  test("the skip link bypasses navigation on public pages with JavaScript disabled", async ({ page }) => {
+  test("the skip link brings public content into view from the page bottom without JavaScript", async ({ page }) => {
     for (const path of ["/", "/recipes", "/industries/biotech-pharma"]) {
       await page.goto(path);
       const main = page.getByRole("main");
       await expect(page.getByRole("banner"), path).toHaveCount(1);
       await expect(page.getByRole("contentinfo"), path).toHaveCount(1);
+      await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+      expect(await page.evaluate(() => scrollY), path).toBeGreaterThan(100);
       await page.keyboard.press("Tab");
       await expect(page.getByRole("link", { name: "Skip to content", exact: true }), path).toBeFocused();
       await page.keyboard.press("Enter");
+      expect(await page.evaluate(() => scrollY), path).toBeLessThanOrEqual(1);
       await expect(main, path).toBeFocused();
       await page.keyboard.press("Tab");
-      await expect(main.locator(":focus"), path).toHaveCount(1);
+      expect(await page.evaluate(() => {
+        const element = document.activeElement;
+        const bounds = element?.getBoundingClientRect();
+        const headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+        return !!bounds && !!element?.closest("main") && bounds.top >= headerBottom && bounds.bottom <= innerHeight;
+      }), path).toBe(true);
     }
   });
 
