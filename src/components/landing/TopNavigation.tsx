@@ -57,16 +57,17 @@ export function TopNavigation() {
         </Link>
 
         <div className="hidden items-center gap-6 lg:flex">
-          {items.map((item) => (
-            <Link
+          {items.map((item) => {
+            const NavigationLink = item.href === "/#channels" ? "a" : Link;
+            return <NavigationLink
               key={item.href}
               href={item.href}
               aria-current={pathname === item.href ? "page" : undefined}
               className="text-sm text-steel transition-colors duration-200 hover:text-platinum aria-[current=page]:text-platinum aria-[current=page]:underline aria-[current=page]:underline-offset-4"
             >
               {item.label}
-            </Link>
-          ))}
+            </NavigationLink>;
+          })}
         </div>
 
         <div className="flex items-center gap-2">
@@ -85,13 +86,16 @@ export function TopNavigation() {
             </summary>
             <nav id="mobile-navigation" aria-label="Mobile navigation"
               className="absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/10 bg-carbon px-5 py-3 sm:px-8">
-              {[{ label: "Home", href: "/" }, ...items].map((item) => (
-                <Link key={item.href} href={item.href} onClick={closeMenu}
+              {[{ label: "Home", href: "/" }, ...items].map((item) => {
+                const NavigationLink = item.href === "/#channels" ? "a" : Link;
+                return <NavigationLink key={item.href} href={item.href} onClick={(event) => {
+                  if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) closeMenu();
+                }}
                   aria-current={pathname === item.href ? "page" : undefined}
                   className="flex min-h-12 items-center justify-between border-b border-white/[0.06] py-3 text-sm font-medium text-platinum transition hover:text-ion aria-[current=page]:underline aria-[current=page]:underline-offset-4">
                   {item.label}<ArrowRight aria-hidden="true" className="size-4 text-steel" />
-                </Link>
-              ))}
+                </NavigationLink>;
+              })}
             </nav>
           </details>
         </div>

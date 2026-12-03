@@ -259,6 +259,35 @@ for (const javaScriptEnabled of [true, false]) {
   test.describe(`public section navigation with JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
     test.use({ javaScriptEnabled });
 
+    test("Explore focuses Industry Channels and keeps the first industry entry in view", async ({ page }, testInfo) => {
+      const mobile = testInfo.project.name === "mobile";
+      const paths = mobile && !javaScriptEnabled ? ["/recipes"] : ["/", "/recipes"];
+      for (const path of paths) {
+        await page.goto(path);
+        if (mobile) await page.locator('summary[aria-label="Navigation menu"]').press("Enter");
+        const nav = page.getByRole("navigation", { name: mobile ? "Mobile navigation" : "Main navigation", exact: true });
+        const link = nav.getByRole("link", { name: "Explore", exact: true });
+        await expect(link).toHaveAttribute("href", "/#channels");
+        await link.press("Enter");
+        await expect(page).toHaveURL((url) => url.pathname === "/" && url.hash === "#channels");
+        const name = "A strategic map for where agent workflows will be deployed.";
+        const channels = page.getByRole("region", { name, exact: true });
+        await expect(channels, path).toBeFocused();
+        await expect(channels, path).toHaveCSS("outline-style", "solid");
+        if (mobile) await expect(nav, path).toBeHidden();
+        const inView = (element: Element, minHeight?: number) => {
+          const bounds = element.getBoundingClientRect();
+          const headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+          return bounds.top >= headerBottom && bounds.top + (minHeight ?? bounds.height) <= innerHeight;
+        };
+        expect(await channels.getByRole("heading", { name, exact: true }).evaluate(inView), path).toBe(true);
+        await page.keyboard.press("Tab");
+        const industry = channels.getByRole("link", { name: "Biotech & Pharma", exact: true });
+        await expect(industry, path).toBeFocused();
+        expect(await industry.evaluate(inView, 44), path).toBe(true);
+      }
+    });
+
     test("the Enterprise footer link focuses the section and exposes its next action", async ({ page }) => {
       for (const path of ["/", "/recipes"]) {
         await page.goto(path);

@@ -198,15 +198,15 @@ export function LandingPage() {
       </SectionReveal>
 
       <SectionReveal
-        id="channels"
         className="relative border-b border-white/10 px-5 py-24 sm:px-8 lg:py-36"
       >
         <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:96px_96px] opacity-25" />
-        <div className="relative mx-auto max-w-7xl">
+        <div id="channels" tabIndex={-1} role="region" aria-labelledby="channels-title"
+          className="relative mx-auto max-w-7xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ion">
           <div className="grid gap-10 lg:grid-cols-[0.9fr_1fr] lg:items-end">
             <div>
               <p className="text-sm font-semibold text-ember">Industry Channels</p>
-              <h2 className="mt-5 text-balance text-4xl font-semibold leading-tight text-platinum sm:text-5xl lg:text-6xl">
+              <h2 id="channels-title" className="mt-5 text-balance text-4xl font-semibold leading-tight text-platinum sm:text-5xl lg:text-6xl">
                 A strategic map for where agent workflows will be deployed.
               </h2>
             </div>
