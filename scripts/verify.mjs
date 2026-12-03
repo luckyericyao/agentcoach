@@ -15,9 +15,10 @@ for (const args of [["run", "lint"], ["test"]]) {
 if (passed) {
   // Independently check the ordinary production build after the isolated fixture run.
   try {
-    passed = run(["run", "test:e2e"], { ...process.env, AGENTCOACH_TEST_PUBLIC_PREVIEW: "" });
+    const browserEnv = { ...process.env, AGENTCOACH_TEST_WEBKIT: "" };
+    passed = run(["run", "test:e2e"], { ...browserEnv, AGENTCOACH_TEST_PUBLIC_PREVIEW: "" });
     const previewPassed = run(["run", "test:e2e", "--", "--output=test-results/public-preview"], {
-      ...process.env, AGENTCOACH_TEST_PUBLIC_PREVIEW: "1",
+      ...browserEnv, AGENTCOACH_TEST_PUBLIC_PREVIEW: "1",
     });
     passed = passed && previewPassed;
   }

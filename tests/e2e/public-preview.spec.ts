@@ -196,7 +196,7 @@ test("production preview rejects intake and email credential work before reachin
   expect(await readState()).toEqual(before);
 });
 
-test("keyboard focus stays clear of the recipe dialog header on a short screen", async ({ page }) => {
+test("keyboard focus stays clear of the recipe dialog header on a short screen", { tag: "@webkit-public" }, async ({ page, browserName }) => {
   await page.setViewportSize({ width: 320, height: 480 });
   await page.goto(`/recipes?recipe=${recipe}`);
   const dialog = page.getByRole("dialog", { name: "Biotech BD Meeting Prep Agent" });
@@ -206,11 +206,13 @@ test("keyboard focus stays clear of the recipe dialog header on a short screen",
   const brief = dialog.getByRole("link", { name: "Download Markdown review brief" });
   const sample = dialog.getByRole("link", { name: "Download sample JSON" });
   const copy = dialog.getByRole("button", { name: "Copy recipe link" });
+  // macOS WebKit includes links in sequential focus with Option+Tab.
+  const tabModifier = browserName === "webkit" && process.platform === "darwin" ? "Alt+" : "";
   for (const [key, control] of [
     ["Shift+Tab", worked], ["Shift+Tab", brief], ["Shift+Tab", sample], ["Shift+Tab", copy],
     ["Tab", sample], ["Tab", brief], ["Tab", worked], ["Tab", close], ["Tab", copy],
   ] as const) {
-    await page.keyboard.press(key);
+    await page.keyboard.press(`${tabModifier}${key}`);
     await expect(control).toBeFocused();
     if (control === close) continue;
     expect(await control.evaluate((element) => {
@@ -682,8 +684,8 @@ test.describe("public first render without JavaScript", () => {
     await expect(notice).toHaveCount(0);
   });
 
-  test("a shared recipe title is in the first viewport without JavaScript", async ({ page }, testInfo) => {
-    const viewports = testInfo.project.name === "mobile"
+  test("a shared recipe title is in the first viewport without JavaScript", { tag: "@webkit-public" }, async ({ page, isMobile }) => {
+    const viewports = isMobile
       ? [{ width: 320, height: 670 }, { width: 390, height: 670 }]
       : [{ width: 1440, height: 900 }];
     const name = "Biotech BD Meeting Prep Agent";

@@ -350,6 +350,19 @@ PLAYWRIGHT_BROWSERS_PATH=0 npm exec playwright install chromium
 PLAYWRIGHT_BROWSERS_PATH=0 npm run test:e2e
 ```
 
+For an optional WebKit regression check of public recipe previews:
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH=0 npm exec playwright install webkit
+PLAYWRIGHT_BROWSERS_PATH=0 AGENTCOACH_TEST_WEBKIT=1 npm run test:e2e -- --output=test-results/webkit-public
+```
+
+This runs only the marked public cases on the same isolated Next.js build:
+keyboard visibility in a short recipe dialog and the first viewport of a
+shared recipe without JavaScript. On macOS it uses Option+Tab to reach links
+without changing system settings. It does not substitute for physical iPhone
+testing or change the Chromium coverage of `npm run verify`.
+
 Local SQL, native concurrency, and HTTP fixture checks do not replace hosted
 Supabase role, REST integration, or email-delivery tests.
 

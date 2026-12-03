@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 import { fixtureReleaseRevision } from "./tests/fixtures/release-revision";
 
-const publicPreview = process.env.AGENTCOACH_TEST_PUBLIC_PREVIEW === "1";
+const webkitPublic = process.env.AGENTCOACH_TEST_WEBKIT === "1";
+const publicPreview = webkitPublic || process.env.AGENTCOACH_TEST_PUBLIC_PREVIEW === "1";
 
 function fixtureCommand(script: string) {
   // Replace the POSIX shell so fixtures can observe Playwright as their parent.
@@ -15,7 +16,13 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: { baseURL: "http://127.0.0.1:3100", trace: "retain-on-failure" },
-  projects: [
+  projects: webkitPublic ? [
+    {
+      name: "webkit-public",
+      grep: /@webkit-public/,
+      use: { browserName: "webkit", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+    },
+  ] : [
     { name: "desktop", use: { browserName: "chromium", viewport: { width: 1440, height: 900 } } },
     { name: "mobile", use: { browserName: "chromium", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
