@@ -37,6 +37,11 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 
+.recipe-preview {
+  /* Reserve the sticky header's height plus room for the focus outline. */
+  scroll-padding-block: 5.5rem 0.75rem;
+}
+
 .recipe-preview::backdrop {
   background: rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(6px);
