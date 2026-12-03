@@ -655,6 +655,25 @@ test.describe("public first render without JavaScript", () => {
     await expect(notice).toHaveCount(0);
   });
 
+  test("a shared recipe title is in the first viewport without JavaScript", async ({ page }, testInfo) => {
+    const viewports = testInfo.project.name === "mobile"
+      ? [{ width: 320, height: 670 }, { width: 390, height: 670 }]
+      : [{ width: 1440, height: 900 }];
+    const name = "Biotech BD Meeting Prep Agent";
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+      await page.goto(`/recipes?recipe=${recipe}`);
+      const heading = page.locator("#recipe-preview").getByRole("heading", { name, exact: true });
+      const inView = await heading.evaluate((element) => {
+        const title = element.getBoundingClientRect();
+        const header = document.querySelector("header")!.getBoundingClientRect();
+        return scrollY === 0 && title.top >= header.bottom && title.bottom <= innerHeight;
+      });
+      expect(inView, `${viewport.width}px first viewport`).toBe(true);
+      await expect(page.getByRole("search", { name: "Recipe filters" })).toBeAttached();
+    }
+  });
+
   test("native recipe links open a readable sample and return to the filtered results", async ({ page }) => {
     const name = "Biotech BD Meeting Prep Agent";
     const previewLink = page.getByRole("link", { name: `Preview ${name}`, exact: true });

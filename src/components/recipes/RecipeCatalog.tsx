@@ -85,6 +85,8 @@ export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
           </a>
         </section>
       ) : null}
+      <RecipePreview recipe={selectedRecipe} onClose={closeRecipe} returnToResults={`${resultsPath}#recipe-results`} />
+
       <form id={resetForm} action="/recipes#recipe-results" method="get" onSubmit={(event) => {
         event.preventDefault();
         updateFilters(defaultRecipeFilters);
@@ -144,8 +146,6 @@ export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
           </button>
         </div>
       </form>
-
-      <RecipePreview recipe={selectedRecipe} onClose={closeRecipe} returnToResults={`${resultsPath}#recipe-results`} />
 
       <div id="recipe-results" ref={results} tabIndex={-1} role="region" aria-label="Recipe results"
         className="mt-7 flex scroll-mt-24 flex-col gap-2 text-sm text-steel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ion sm:flex-row sm:items-center sm:justify-between">

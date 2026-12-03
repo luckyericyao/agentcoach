@@ -53,7 +53,8 @@ A recipe-specific URL opens its full preview, for example:
 ```
 
 Known single slugs only are accepted. Catalog filters remain intact when opening
-and closing the preview, including browser back/forward. Copying a recipe link
+and closing the preview, including browser back/forward. Without JavaScript,
+the shared sample renders above the catalog filters. Copying a recipe link
 uses the published AgentCoach address and only the recipe slug, never the
 request host, visitor search, or other query parameters. If clipboard access is
 blocked, a read-only selectable URL is shown instead. Without JavaScript, the
