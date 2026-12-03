@@ -173,11 +173,10 @@ export function RecipePreview({ recipe, onClose, returnToResults }: RecipePrevie
 }
 
 function RecipeSampleActions({ recipe, inline }: { recipe: AgentRecipe; inline: boolean }) {
-  const [copied, setCopied] = useState(false);
-  const [manualLink, setManualLink] = useState("");
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const linkId = useId();
   const linkInput = useRef<HTMLInputElement>(null);
-  const shareUrl = inline ? new URL(recipePreviewPath(recipe.slug), publicSiteOrigin).href : manualLink;
+  const shareUrl = new URL(recipePreviewPath(recipe.slug), publicSiteOrigin).href;
   const linkField = (
     <div className="mt-3 grid gap-2">
       <label htmlFor={linkId} className="text-sm font-medium text-platinum">Recipe link</label>
@@ -188,18 +187,15 @@ function RecipeSampleActions({ recipe, inline }: { recipe: AgentRecipe; inline: 
   );
 
   useEffect(() => {
-    if (manualLink) linkInput.current?.focus();
-  }, [manualLink]);
+    if (copyState === "manual") linkInput.current?.focus();
+  }, [copyState]);
 
   async function copyLink() {
-    const url = new URL(recipePreviewPath(recipe.slug), window.location.origin).href;
     try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setManualLink("");
+      await navigator.clipboard.writeText(shareUrl);
+      setCopyState("copied");
     } catch {
-      setCopied(false);
-      setManualLink(url);
+      setCopyState("manual");
       linkInput.current?.focus();
     }
   }
@@ -215,7 +211,7 @@ function RecipeSampleActions({ recipe, inline }: { recipe: AgentRecipe; inline: 
         <RecipeDownloadLink recipe={recipe} format="markdown" />
       </div>
       {!inline ? <p role="status" aria-live="polite" className="mt-2 min-h-5 text-xs leading-5 text-ion">
-        {copied ? "Recipe link copied." : manualLink ? "Clipboard unavailable. Recipe link:" : ""}
+        {copyState === "copied" ? "Recipe link copied." : copyState === "manual" ? "Clipboard unavailable. Recipe link:" : ""}
       </p> : null}
       {inline ? (
         <details className="group mt-3">
@@ -224,7 +220,7 @@ function RecipeSampleActions({ recipe, inline }: { recipe: AgentRecipe; inline: 
           </summary>
           {linkField}
         </details>
-      ) : manualLink ? linkField : null}
+      ) : copyState === "manual" ? linkField : null}
     </div>
   );
 }
