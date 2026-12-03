@@ -196,6 +196,33 @@ test("production preview rejects intake and email credential work before reachin
   expect(await readState()).toEqual(before);
 });
 
+test("keyboard focus stays clear of the recipe dialog header on a short screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto(`/recipes?recipe=${recipe}`);
+  const dialog = page.getByRole("dialog", { name: "Biotech BD Meeting Prep Agent" });
+  const close = dialog.getByRole("button", { name: "Close recipe preview" });
+  await expect(close).toBeFocused();
+  const worked = dialog.locator("summary");
+  const brief = dialog.getByRole("link", { name: "Download Markdown review brief" });
+  const sample = dialog.getByRole("link", { name: "Download sample JSON" });
+  const copy = dialog.getByRole("button", { name: "Copy recipe link" });
+  for (const [key, control] of [
+    ["Shift+Tab", worked], ["Shift+Tab", brief], ["Shift+Tab", sample], ["Shift+Tab", copy],
+    ["Tab", sample], ["Tab", brief], ["Tab", worked], ["Tab", close], ["Tab", copy],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(control).toBeFocused();
+    if (control === close) continue;
+    expect(await control.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const dialog = element.closest("dialog")!;
+      const header = dialog.querySelector("header")!.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return rect.top >= header.bottom && rect.bottom <= dialog.getBoundingClientRect().bottom && element.contains(hit);
+    }), `${key}: ${await control.getAttribute("aria-label") ?? await control.textContent()}`).toBe(true);
+  }
+});
+
 test("the worked meeting brief is keyboard-readable and matches the public download", async ({ page }, testInfo) => {
   await page.goto(`/recipes?recipe=${recipe}`);
   const dialog = page.getByRole("dialog", { name: "Biotech BD Meeting Prep Agent" });
