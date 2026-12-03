@@ -416,15 +416,15 @@ export function LandingPage() {
       </SectionReveal>
 
       <SectionReveal
-        id="enterprise"
         className="relative border-b border-white/10 px-5 py-24 sm:px-8 lg:py-36"
       >
         <div className="absolute inset-x-0 top-1/3 h-[28rem] bg-[radial-gradient(circle_at_70%_50%,rgba(127,212,255,0.1),transparent_32rem)]" />
-        <div className="relative mx-auto max-w-7xl">
+        <div id="enterprise" tabIndex={-1} role="region" aria-labelledby="enterprise-title"
+          className="relative mx-auto max-w-7xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ion">
           <div className="grid gap-12 lg:grid-cols-[0.84fr_1fr] lg:items-start">
             <div>
               <p className="text-sm font-semibold text-ember">Enterprise Deployment</p>
-              <h2 className="mt-5 text-balance text-4xl font-semibold leading-tight text-platinum sm:text-5xl lg:text-6xl">
+              <h2 id="enterprise-title" className="mt-5 text-balance text-4xl font-semibold leading-tight text-platinum sm:text-5xl lg:text-6xl">
                 From public recipes to private enterprise agents.
               </h2>
               <p className="mt-7 max-w-3xl text-pretty text-lg leading-8 text-steel">
