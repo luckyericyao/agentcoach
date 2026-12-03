@@ -18,6 +18,7 @@ if (!origin || !expected || !/^[a-f0-9]{40}$/.test(expected) || (mode !== undefi
 const targets = [{ path: "/", type: "text/html" }, { path: "/recipes", type: "text/html" }];
 if (mode === "--catalog") {
   const { industries } = await import("../src/lib/industries-data.ts");
+  const { publicSiteOrigin } = await import("../src/lib/public-site.ts");
   const { agentRecipes } = await import("../src/lib/recipes-data.ts");
   const { recipeShareImagePath, recipeShareImageSize } = await import("../src/lib/recipe-share-image.ts");
   for (const { slug } of industries) {
@@ -25,16 +26,18 @@ if (mode === "--catalog") {
   }
   for (const { slug, name } of agentRecipes) {
     const samplePath = `/recipes/samples/${encodeURIComponent(slug)}`;
+    const sourcePath = `/recipes?recipe=${encodeURIComponent(slug)}`;
+    const sample = { slug, name, sourcePath, publicUrl: new URL(sourcePath, publicSiteOrigin).href };
     targets.push({
       path: samplePath,
       type: "application/json",
       disposition: `attachment; filename="agentcoach-${slug}-sample-v1.json"`,
-      sample: { slug, name },
+      sample,
     }, {
       path: `${samplePath}/brief`,
       type: "text/markdown",
       disposition: `attachment; filename="agentcoach-${slug}-sample-v1.md"`,
-      sample: { slug, name },
+      sample,
     }, { path: recipeShareImagePath(slug), type: "image/png", imageSize: recipeShareImageSize });
   }
 }
@@ -47,6 +50,8 @@ const moduleKeys = [
   "systemInstruction", "workflow", "inputTemplate", "outputFormat",
   "requiredTools", "evaluationCriteria", "riskBoundary", "deploymentOption",
 ];
+const sampleContractError = "attachment body does not match the public sample contract.";
+const permalinkError = "attachment does not point to its published sample permalink.";
 
 async function readBoundedBody(response, limit) {
   const reader = response.body?.getReader();
@@ -73,28 +78,32 @@ function matchesPngEnvelope(body, { width, height }) {
     && body.subarray(-pngEnd.length).equals(pngEnd);
 }
 
-function matchesSampleJson(text, { slug, name }) {
+function checkSampleJson(text, { slug, name, sourcePath }) {
   let data;
   try {
     data = JSON.parse(text);
   } catch {
-    return false;
+    return sampleContractError;
   }
-  return data?.kind === "agentcoach.sample-recipe"
+  const matches = data?.kind === "agentcoach.sample-recipe"
     && data.schemaVersion === 1 && data.slug === slug && data.name === name
     && data.review?.status === "unverified" && data.review.humanReviewRequired === true
     && data.review.executionAvailable === false
     && data.modules && moduleKeys.every((key) => Object.hasOwn(data.modules, key))
     && data.modules.deploymentOption?.status === "proposed"
     && data.modules.deploymentOption.runtimeConnected === false;
+  if (!matches) return sampleContractError;
+  return data.sourcePath === sourcePath ? null : permalinkError;
 }
 
-function matchesSampleBrief(text, { name }) {
+function checkSampleBrief(text, { name, publicUrl }) {
   const lines = text.split(/\r?\n/);
-  return lines[0] === `# ${name}`
+  const matches = lines[0] === `# ${name}`
     && lines.some((line) => line.startsWith("> **Unverified sample.** ") && line.includes("human review"))
     && lines.includes("## Risk boundary")
     && lines.some((line) => line.startsWith("**Proposed only.** "));
+  if (!matches) return sampleContractError;
+  return lines.includes(`[View the sample in AgentCoach](${publicUrl})`) ? null : permalinkError;
 }
 
 async function requestHeaders(path) {
@@ -146,8 +155,7 @@ async function checkResponse(response, { type, disposition, sample, imageSize })
   } catch {
     return "could not read the UTF-8 attachment body.";
   }
-  const matches = type === "application/json" ? matchesSampleJson(text, sample) : matchesSampleBrief(text, sample);
-  return matches ? null : "attachment body does not match the public sample contract.";
+  return type === "application/json" ? checkSampleJson(text, sample) : checkSampleBrief(text, sample);
 }
 
 for (const target of targets) {

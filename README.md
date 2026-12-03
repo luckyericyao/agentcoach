@@ -460,8 +460,9 @@ fails immediately.
 Add `--catalog` after the SHA to check the six public industry pages and every JSON
 attachment, Markdown brief, and share image for the same revision and expected
 response headers. None may set cookies, and the downloadable assets and share
-images must also send `X-Robots-Tag: noindex`. For JSON and Markdown it checks
-sample identity and human-review boundaries and rejects attachments over 64 KiB. For share
+images must also send `X-Robots-Tag: noindex`. JSON and Markdown must identify
+the sample, preserve human-review boundaries, and link to its published preview
+without extra query parameters. Attachments over 64 KiB are rejected. For share
 images it checks the PNG signature, declared dimensions, and end marker within
 a 200,000-byte limit. The full browser suite separately checks complete
 attachment content and PNG decoding. A missing platform revision is reported as

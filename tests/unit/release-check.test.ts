@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { promisify } from "node:util";
 import { expect, it } from "vitest";
 import { industries } from "@/lib/industries-data";
+import { publicSiteOrigin } from "@/lib/public-site";
 import { createRecipeMarkdown } from "@/lib/recipe-markdown";
 import { createRecipeSample } from "@/lib/recipe-sample";
 import { agentRecipes } from "@/lib/recipes-data";
@@ -52,7 +53,7 @@ it.each([
   }
 });
 
-it("fails a catalog check for mismatched public pages and broken or oversized attachments", async () => {
+it("fails a catalog check for mismatched pages, attachments, and public sample links", async () => {
   const revision = "a".repeat(40);
   const [biotech, finance, coding, healthcare, sales] = agentRecipes;
   const broken = `/recipes/share-image/${biotech.slug}`;
@@ -61,6 +62,9 @@ it("fails a catalog check for mismatched public pages and broken or oversized at
   const wrongMarkdown = `/recipes/samples/${coding.slug}/brief`;
   const oversized = `/recipes/samples/${healthcare.slug}/brief`;
   const missingReview = `/recipes/samples/${sales.slug}`;
+  const filteredJsonLink = `/recipes/samples/${biotech.slug}`;
+  const previewBriefLink = `/recipes/samples/${finance.slug}/brief`;
+  const mismatchedBriefLink = `/recipes/samples/${sales.slug}/brief`;
   const staleIndustry = `/industries/${industries[0].slug}`;
   const wrongIndustryType = `/industries/${industries[1].slug}`;
   const staleRevision = "b".repeat(40);
@@ -86,9 +90,18 @@ it("fails a catalog check for mismatched public pages and broken or oversized at
         return;
       }
       const item = createRecipeSample(path === wrongJson ? biotech : recipe);
-      const body = brief
-        ? createRecipeMarkdown(path === wrongMarkdown ? biotech : recipe)
-        : JSON.stringify(path === missingReview ? { ...item, review: undefined } : item);
+      let body;
+      if (brief) {
+        body = createRecipeMarkdown(path === wrongMarkdown ? biotech : recipe);
+        if (path === previewBriefLink) body = body.replace(publicSiteOrigin, "https://preview.example.test");
+        if (path === mismatchedBriefLink) body = body.replace(item.sourcePath, createRecipeSample(finance).sourcePath);
+      } else {
+        body = JSON.stringify({
+          ...item,
+          ...(path === missingReview ? { review: undefined } : {}),
+          ...(path === filteredJsonLink ? { sourcePath: `${item.sourcePath}&q=fixture-search` } : {}),
+        });
+      }
       response.end(body);
       return;
     }
@@ -117,6 +130,14 @@ it("fails a catalog check for mismatched public pages and broken or oversized at
         stderr: expect.stringContaining(`FAIL ${path}: attachment body does not match the public sample contract.`),
       });
     }
+    for (const path of [filteredJsonLink, previewBriefLink, mismatchedBriefLink]) {
+      await expect(failedCheck).rejects.toMatchObject({
+        stderr: expect.stringContaining(`FAIL ${path}: attachment does not point to its published sample permalink.`),
+      });
+    }
+    await expect(failedCheck).rejects.toMatchObject({
+      stderr: expect.not.stringMatching(/fixture-search|preview\.example\.test/),
+    });
     await expect(failedCheck).rejects.toMatchObject({
       stderr: expect.stringContaining(`FAIL ${oversized}: attachment exceeds 64 KiB.`),
     });
