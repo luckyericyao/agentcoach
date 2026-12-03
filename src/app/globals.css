@@ -21,6 +21,7 @@ html {
 
 /* Keyboard navigation destinations must be in view before the next Tab. */
 html:has(
+  #enterprise:target,
   #main-content:target,
   #recipe-preview:target,
   #recipe-previews:target,

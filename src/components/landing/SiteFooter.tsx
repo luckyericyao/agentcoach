@@ -43,15 +43,18 @@ export function SiteFooter() {
         <div>
           <p className="text-sm font-semibold text-platinum">Product</p>
           <div className="mt-4 grid gap-2">
-            {productLinks.filter(({ accessOnly }) => earlyAccessOpen || !accessOnly).map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-sm text-steel transition duration-200 hover:text-platinum"
-              >
-                {earlyAccessOpen ? link.label : link.previewLabel ?? link.label}
-              </Link>
-            ))}
+            {productLinks.filter(({ accessOnly }) => earlyAccessOpen || !accessOnly).map((link) => {
+              const FooterLink = link.href === "/#enterprise" ? "a" : Link;
+              return (
+                <FooterLink
+                  key={link.href}
+                  href={link.href}
+                  className="text-sm text-steel transition duration-200 hover:text-platinum"
+                >
+                  {earlyAccessOpen ? link.label : link.previewLabel ?? link.label}
+                </FooterLink>
+              );
+            })}
           </div>
         </div>
       </div>

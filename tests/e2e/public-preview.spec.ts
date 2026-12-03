@@ -256,8 +256,32 @@ test("each industry opens its matching recipe and preserves navigation context",
 });
 
 for (const javaScriptEnabled of [true, false]) {
-  test.describe(`industry navigation with JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
+  test.describe(`public section navigation with JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
     test.use({ javaScriptEnabled });
+
+    test("the Enterprise footer link focuses the section and exposes its next action", async ({ page }) => {
+      for (const path of ["/", "/recipes"]) {
+        await page.goto(path);
+        const enterpriseLink = page.getByRole("contentinfo").getByRole("link", { name: "Enterprise", exact: true });
+        await enterpriseLink.focus();
+        await enterpriseLink.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL((url) => url.pathname === "/" && url.hash === "#enterprise");
+        const name = "From public recipes to private enterprise agents.";
+        const section = page.getByRole("region", { name, exact: true });
+        const inView = (element: Element) => {
+          const bounds = element.getBoundingClientRect();
+          return bounds.top >= (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) && bounds.bottom <= innerHeight;
+        };
+        expect(await section.getByRole("heading", { name, exact: true }).evaluate(inView), path).toBe(true);
+        await expect(section, path).toBeFocused();
+        await expect(section, path).toHaveCSS("outline-style", "solid");
+        await page.keyboard.press("Tab");
+        const next = section.getByRole("link", { name: "Explore sample workflows", exact: true });
+        expect(await next.evaluate(inView), path).toBe(true);
+        await expect(next, path).toBeFocused();
+      }
+    });
 
     test("the sample shortcut brings the recipe section and next Tab into view", async ({ page }) => {
       await page.goto("/industries/biotech-pharma");
