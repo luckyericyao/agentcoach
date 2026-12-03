@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { publicSiteOrigin } from "../../src/lib/public-site";
 
 const name = "Biotech BD Meeting Prep Agent";
 const slug = "biotech-bd-meeting-prep-agent";
+const publicRecipeUrl = `${publicSiteOrigin}/recipes?recipe=${slug}`;
 
 test("known permalink survives refresh and closing preserves filters with a focus destination", async ({ page }) => {
   await page.goto(`/recipes?industry=biotech-pharma&recipe=${slug}#recipe-preview`);
@@ -63,16 +65,16 @@ test("invalid or repeated preview slugs show recovery without opening an unrelat
   await expect(notice).toHaveCount(0);
 });
 
-test("homepage and catalog copy a recipe-only link and download a complete public sample", async ({ page, context }, testInfo) => {
+test("homepage and catalog copy the published recipe URL and download a complete public sample", async ({ page, context }, testInfo) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   for (const path of ["/", "/recipes?q=meeting&industry=biotech-pharma"]) {
     await page.goto(path);
+    expect(new URL(page.url()).origin).not.toBe(publicSiteOrigin);
     await page.getByRole("link", { name: `Preview ${name}`, exact: true }).click();
     const dialog = page.getByRole("dialog", { name, exact: true });
     await dialog.getByRole("button", { name: "Copy recipe link", exact: true }).click();
     await expect(dialog.getByRole("status")).toHaveText("Recipe link copied.");
-    expect(await page.evaluate(() => navigator.clipboard.readText()))
-      .toBe(`http://127.0.0.1:3100/recipes?recipe=${slug}`);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(publicRecipeUrl);
     const downloadEvent = page.waitForEvent("download");
     await dialog.getByRole("link", { name: "Download sample JSON", exact: true }).click();
     const download = await downloadEvent;
@@ -92,19 +94,19 @@ test("homepage and catalog copy a recipe-only link and download a complete publi
   }
 });
 
-test("blocked clipboard exposes a selectable link inside the accessible preview", async ({ page }, testInfo) => {
+test("blocked clipboard exposes the selectable published URL from a filtered catalog", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
       writeText: async () => { throw new Error("fixture-denied"); },
     } });
   });
-  await page.goto("/recipes");
+  await page.goto("/recipes?q=meeting&industry=biotech-pharma");
   const trigger = page.getByRole("link", { name: `Preview ${name}`, exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name, exact: true });
   await dialog.getByRole("button", { name: "Copy recipe link", exact: true }).click();
   const input = dialog.getByRole("textbox", { name: "Recipe link", exact: true });
-  await expect(input).toHaveValue(`http://127.0.0.1:3100/recipes?recipe=${slug}`);
+  await expect(input).toHaveValue(publicRecipeUrl);
   await expect(input).toHaveAttribute("readonly", "");
   await expect(input).toBeFocused();
   expect(await input.evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd]))
