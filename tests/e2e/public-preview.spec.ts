@@ -286,6 +286,33 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(industry, path).toBeFocused();
         expect(await industry.evaluate(inView, 44), path).toBe(true);
       }
+
+      if (mobile && !javaScriptEnabled) {
+        for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 670 }]) {
+          await page.setViewportSize(viewport);
+          await page.goto("/");
+          await page.locator('summary[aria-label="Navigation menu"]').press("Enter");
+          const menu = page.getByRole("navigation", { name: "Mobile navigation", exact: true });
+          await menu.getByRole("link", { name: "Explore", exact: true }).press("Enter");
+          const channels = page.getByRole("region", { name: "A strategic map for where agent workflows will be deployed." });
+          await expect(channels).toBeFocused();
+          await expect(menu).toBeVisible();
+          const belowMenu = (element: Element) => {
+            const bounds = element.getBoundingClientRect();
+            const menuBottom = document.getElementById("mobile-navigation")!.getBoundingClientRect().bottom;
+            return { top: bounds.top, menuBottom, bottom: bounds.bottom, height: innerHeight };
+          };
+          const assertBelowMenu = ({ top, menuBottom, bottom, height }: ReturnType<typeof belowMenu>, name: string) => {
+            expect(top, name).toBeGreaterThanOrEqual(menuBottom);
+            expect(bottom, name).toBeLessThanOrEqual(height);
+          };
+          assertBelowMenu(await channels.getByRole("heading", { level: 2 }).evaluate(belowMenu), `${viewport.width}px heading`);
+          await page.keyboard.press("Tab");
+          const industry = channels.getByRole("link", { name: "Biotech & Pharma", exact: true });
+          await expect(industry).toBeFocused();
+          assertBelowMenu(await industry.evaluate(belowMenu), `${viewport.width}px industry entry`);
+        }
+      }
     });
 
     test("the Enterprise footer link focuses the section and exposes its next action", async ({ page }) => {
@@ -408,7 +435,7 @@ test.describe("public first render without JavaScript", () => {
 
     const industry = page.locator('#channels a[href="/industries/biotech-pharma"]');
     await expectPainted(industry);
-    await industry.click();
+    await industry.locator("..").getByText("Explore industry", { exact: true }).click({ force: true });
     await expect(page).toHaveURL(/\/industries\/biotech-pharma$/);
     await expectPainted(page.getByRole("heading", { name: "Biotech BD Meeting Prep Agent", exact: true }));
 

@@ -69,6 +69,27 @@ textarea {
   scroll-margin-top: 5rem;
 }
 
+@media (width < 64rem) {
+  html {
+    --mobile-menu-height: min(15rem, 28svh);
+  }
+
+  /* A native disclosure stays open on a same-document jump without scripts. */
+  html:has(#channels:target):has(details[open] > #mobile-navigation) {
+    scroll-padding-top: calc(4rem + 1px + var(--mobile-menu-height));
+  }
+
+  html:has(#channels:target) #mobile-navigation {
+    max-height: var(--mobile-menu-height);
+    overscroll-behavior: contain;
+  }
+
+  html:has(details[open] > #mobile-navigation) #channels:target,
+  html:has(details[open] > #mobile-navigation) #channels:target [data-industry-channel] {
+    scroll-margin-top: 0.75rem;
+  }
+}
+
 .skip-link {
   position: fixed;
   top: 0.75rem;

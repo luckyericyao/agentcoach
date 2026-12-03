@@ -221,16 +221,9 @@ export function LandingPage() {
               const Icon = channel.icon;
               const channelId = industryChannelId(channel.slug);
               return (
-                <Link
-                  href={`/industries/${channel.slug}`}
-                  key={channel.name}
-                  id={channelId}
-                  data-industry-channel
-                  aria-labelledby={`${channelId}-title`}
-                  className="block"
-                >
                   <motion.article
-                    className="flex min-h-[31rem] flex-col rounded-lg border border-white/10 bg-carbon/80 p-6 shadow-inner-line backdrop-blur transition duration-200 hover:border-white/[0.22] hover:bg-ink"
+                    key={channel.name}
+                    className="relative flex min-h-[31rem] flex-col rounded-lg border border-white/10 bg-carbon/80 p-6 shadow-inner-line backdrop-blur transition duration-200 hover:border-white/[0.22] hover:bg-ink"
                     initial={{ y: 8 }}
                     whileInView={{ y: 0 }}
                     transition={{ duration: 0.55, delay: (index % 3) * 0.08 }}
@@ -244,9 +237,14 @@ export function LandingPage() {
                         Channel
                       </span>
                     </div>
-                    <h3 id={`${channelId}-title`} className="mt-10 text-2xl font-semibold leading-tight text-platinum">
-                      {channel.name}
-                    </h3>
+                    <Link
+                      href={`/industries/${channel.slug}`}
+                      id={channelId}
+                      data-industry-channel
+                      className="mt-10 block text-platinum after:absolute after:inset-0 after:rounded-lg after:content-['']"
+                    >
+                      <h3 className="text-2xl font-semibold leading-tight">{channel.name}</h3>
+                    </Link>
                     <p className="mt-3 text-pretty text-sm leading-6 text-steel">
                       {channel.tagline}
                     </p>
@@ -269,7 +267,6 @@ export function LandingPage() {
                       <ArrowRight aria-hidden="true" className="size-4" />
                     </span>
                   </motion.article>
-                </Link>
               );
             })}
           </div>
