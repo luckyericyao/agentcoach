@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight, RotateCcw, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { recipeSummaryModules, type AgentRecipe } from "@/lib/recipes-data";
+import { getRecipeWorkedExample } from "@/lib/recipe-examples";
 import type { Industry } from "@/lib/industries-data";
 import { defaultRecipeFilters, filterRecipes, readRecipeFilters, readRecipeSelection, recipeFilterRecoveries, recipeFiltersQuery, type RecipeFilters } from "@/lib/recipe-catalog";
 import { recipePreviewPath } from "@/lib/recipe-sample";
@@ -177,6 +178,7 @@ export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
                 <dt className="font-medium text-platinum">Output</dt>
                 <dd className="text-steel [overflow-wrap:anywhere]">{recipe.outputExamples[0]}</dd>
               </dl>
+              {getRecipeWorkedExample(recipe.slug) ? <p className="mt-3 text-xs font-medium text-ion">Worked example</p> : null}
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-7">
                 <a href={`${recipePreviewPath(recipe.slug, filterQuery)}#recipe-preview`} aria-label={`Preview ${recipe.name}`}
                   onClick={(event) => {

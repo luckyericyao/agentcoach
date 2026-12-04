@@ -66,6 +66,27 @@ describe("recipe search and URL filters", () => {
     ]);
   });
   it.each([
+    ["Access request review", "enterprise-workflow-architect-agent"],
+    ["Stop before execution.", "enterprise-workflow-architect-agent"],
+    ["missing purpose", "enterprise-workflow-architect-agent"],
+    ["Partnering meeting brief", "biotech-bd-meeting-prep-agent"],
+  ])("finds the worked example for %s without bypassing industry filters", (query, slug) => {
+    const filters = { ...defaultRecipeFilters, query };
+    expect(filterRecipes(agentRecipes, filters)[0]?.slug).toBe(slug);
+    expect(filterRecipes(agentRecipes, { ...filters, industry: "finance-market-research" })
+      .map((recipe) => recipe.slug)).not.toContain(slug);
+  });
+  it("does not index incidental synthetic source or hypothesis terms", () => {
+    expect(filterRecipes(agentRecipes, { ...defaultRecipeFilters, query: "team handbook" })).toEqual([]);
+    expect(filterRecipes(agentRecipes, { ...defaultRecipeFilters, query: "measured result" })).toEqual([]);
+  });
+  it("keeps recipe title matches ahead of worked example title matches", () => {
+    const titleMatch = { ...agentRecipes[1], name: "Access Request Review" };
+    const filters = { ...defaultRecipeFilters, query: "Access request review" };
+    const results = filterRecipes([...agentRecipes.filter(({ slug }) => slug !== titleMatch.slug), titleMatch], filters);
+    expect(results.slice(0, 2).map(({ slug }) => slug)).toEqual([titleMatch.slug, "enterprise-workflow-architect-agent"]);
+  });
+  it.each([
     ["earnings, call", "finance-earnings-call-analyst"],
     ["full\u2011stack", "codex-full-stack-builder-agent"],
     ["\uff45arnings\uff0c call", "finance-earnings-call-analyst"],
