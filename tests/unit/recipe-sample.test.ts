@@ -4,6 +4,10 @@ import { createRecipeMarkdown } from "@/lib/recipe-markdown";
 import { agentRecipes } from "@/lib/recipes-data";
 import { createRecipeSample, recipePreviewPath, recipeSampleFilename, recipeSamplePath } from "@/lib/recipe-sample";
 
+const workedRecipes = [
+  "biotech-bd-meeting-prep-agent", "enterprise-workflow-architect-agent",
+].map((slug) => agentRecipes.find((recipe) => recipe.slug === slug)!);
+
 describe("portable public sample contract", () => {
   it.each(agentRecipes)("exports all eight modules and boundaries for $name", (recipe) => {
     const sample = JSON.parse(JSON.stringify(createRecipeSample(recipe)));
@@ -66,8 +70,7 @@ describe("portable public sample contract", () => {
     expect(new URLSearchParams(path.split("?")[1]).size).toBe(1);
   });
 
-  it("exports a separately labeled, traceable synthetic example on the matching recipe only", () => {
-    const recipe = agentRecipes.find(({ slug }) => slug === "biotech-bd-meeting-prep-agent")!;
+  it.each(workedRecipes)("exports a separately labeled, traceable synthetic example for $name", (recipe) => {
     const example = getRecipeWorkedExample(recipe.slug)!;
     const sample = createRecipeSample(recipe);
     expect(sample.workedExample).toEqual(example);
@@ -85,14 +88,24 @@ describe("portable public sample contract", () => {
       }
     }
     expect(cited).toEqual(new Set(sourceIds));
-    expect(example.output.agenda.reduce((total, step) => total + step.minutes, 0)).toBe(20);
-    for (const other of agentRecipes.filter(({ slug }) => slug !== recipe.slug)) {
+    if (recipe.slug === "biotech-bd-meeting-prep-agent") {
+      expect(example.output.agenda?.reduce((total, step) => total + step.minutes, 0)).toBe(20);
+    } else {
+      expect(example.output.gates?.map(({ title }) => title)).toEqual([
+        "Check required inputs", "Confirm reviewer ownership", "Stop before execution",
+      ]);
+      expect(example.output.summary).toContain("Status: incomplete.");
+      expect(example.output.handoff).toContain("This example runs no workflow and changes no access.");
+    }
+  });
+
+  it("does not add worked examples to other recipes", () => {
+    for (const other of agentRecipes.filter((recipe) => !workedRecipes.includes(recipe))) {
       expect(createRecipeSample(other)).not.toHaveProperty("workedExample");
     }
   });
 
-  it("preserves the worked example's claims, references and handoff in the offline brief", () => {
-    const recipe = agentRecipes.find(({ slug }) => slug === "biotech-bd-meeting-prep-agent")!;
+  it.each(workedRecipes)("preserves claims, references and handoff in the offline brief for $name", (recipe) => {
     const example = getRecipeWorkedExample(recipe.slug)!;
     const [, appendix] = createRecipeMarkdown(recipe).split("\n## Worked example (synthetic data)\n");
     expect(appendix).toContain("> Illustrative scenario. No real company, live run, or expert verification.");
@@ -107,8 +120,11 @@ describe("portable public sample contract", () => {
       const references = sourceIds.length ? ` (${sourceIds.join(", ")})` : "";
       expect(appendix).toContain(`- **${statusLabels[status]}${references}:** ${text}`);
     }
-    for (const { minutes, topic } of example.output.agenda) {
+    for (const { minutes, topic } of example.output.agenda ?? []) {
       expect(appendix).toContain(`- ${minutes} min: ${topic}`);
+    }
+    for (const { title, rule } of example.output.gates ?? []) {
+      expect(appendix).toContain(`- **${title}:** ${rule}`);
     }
     expect(appendix).toContain(example.output.handoff);
     for (const item of example.reviewChecklist) expect(appendix).toContain(`- ${item}`);

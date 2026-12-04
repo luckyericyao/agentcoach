@@ -750,6 +750,41 @@ test.describe("public first render without JavaScript", () => {
     await expect(notice).toHaveCount(0);
   });
 
+  test("enterprise decision gates and the human handoff match both downloads without JavaScript", async ({ page, request }) => {
+    const slug = "enterprise-workflow-architect-agent";
+    await page.setViewportSize({ width: 320, height: 670 });
+    await page.goto(`/recipes?recipe=${slug}`);
+    const preview = page.locator("#recipe-preview");
+    await preview.locator("summary").filter({ hasText: "Worked example" }).press("Enter");
+    await expect(preview.getByRole("heading", { name: "Access request review", exact: true })).toBeVisible();
+    await expect(preview.getByText("Synthetic data", { exact: true })).toBeVisible();
+    await expect(preview.getByRole("heading", { name: "Decision gates", exact: true })).toBeVisible();
+    await expect(preview.getByText("Illustrative scenario. No real company, live run, or expert verification.")).toBeVisible();
+    await expect(preview.locator("[data-recipe-module]")).toHaveCount(8);
+
+    const json = preview.getByRole("link", { name: "Download sample JSON" });
+    const markdown = preview.getByRole("link", { name: "Download Markdown review brief" });
+    const raw = await request.get((await json.getAttribute("href"))!);
+    const brief = await request.get((await markdown.getAttribute("href"))!);
+    expect(raw.ok()).toBe(true);
+    expect(brief.ok()).toBe(true);
+    const sample = await raw.json();
+    expect(sample.review).toMatchObject({ status: "unverified", humanReviewRequired: true, executionAvailable: false });
+    const example = sample.workedExample as RecipeWorkedExample;
+    expect(example.kind).toBe("synthetic");
+    const text = await brief.text();
+    expect(text).toContain("### Decision gates");
+    expect(example.output.gates).toHaveLength(3);
+    for (const { title, rule } of example.output.gates!) {
+      await expect(preview.getByText(title, { exact: true })).toBeVisible();
+      await expect(preview.getByText(rule, { exact: true })).toBeVisible();
+      expect(text).toContain(`- **${title}:** ${rule}`);
+    }
+    await expect(preview.getByText(example.output.handoff, { exact: true })).toBeVisible();
+    expect(text).toContain(example.output.handoff);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   test("a shared recipe title is in the first viewport without JavaScript", { tag: "@webkit-public" }, async ({ page, isMobile }) => {
     const viewports = isMobile
       ? [{ width: 320, height: 670 }, { width: 390, height: 670 }]
