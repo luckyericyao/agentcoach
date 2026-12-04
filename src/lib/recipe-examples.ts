@@ -16,11 +16,19 @@ export type RecipeWorkedExample = Readonly<{
   output: {
     summary: string;
     findings: readonly { status: FindingStatus; text: string; sourceIds: readonly string[] }[];
-    agenda: readonly { minutes: number; topic: string }[];
     handoff: string;
-  };
+  } & (
+    | { agenda: readonly { minutes: number; topic: string }[]; gates?: never }
+    | { gates: readonly { title: string; rule: string }[]; agenda?: never }
+  );
   reviewChecklist: readonly string[];
 }>;
+
+export function recipeExampleHeadings(example: RecipeWorkedExample) {
+  return example.output.agenda
+    ? { objective: "Meeting objective", draft: "Draft meeting brief", steps: "Proposed agenda" }
+    : { objective: "Workflow objective", draft: "Draft routing note", steps: "Decision gates" };
+}
 
 const biotechMeetingExample = {
   kind: "synthetic",
@@ -78,6 +86,63 @@ const biotechMeetingExample = {
   ],
 } as const satisfies RecipeWorkedExample;
 
+const enterpriseApprovalExample = {
+  kind: "synthetic",
+  title: "Access request review",
+  scenario: "Review a proposed assistant that checks requests for access to internal documents and drafts a routing note. A human reviewer decides whether to grant access.",
+  sources: [
+    {
+      id: "S1", date: "2026-11-03", label: "Example intake procedure",
+      excerpt: "A request needs a resource and a stated purpose. Only the designated reviewer can approve access.",
+    },
+    {
+      id: "S2", date: "2026-11-04", label: "Synthetic request card",
+      excerpt: "Resource: team handbook. Purpose: not supplied. Designated reviewer: not listed.",
+    },
+    {
+      id: "S3", date: "2026-11-05", label: "Proposed task limits",
+      excerpt: "Read only the request card and the intake procedure. Draft a routing note; do not update tickets or change permissions.",
+    },
+  ],
+  output: {
+    summary: "Status: incomplete. Ask for the missing purpose and keep the note in draft. Do not submit a ticket or grant access.",
+    findings: [
+      {
+        status: "documented",
+        text: "The request names a resource but gives no purpose, so it is incomplete.",
+        sourceIds: ["S1", "S2"],
+      },
+      {
+        status: "documented",
+        text: "The proposed assistant is read-only. Approval belongs to the designated reviewer.",
+        sourceIds: ["S1", "S3"],
+      },
+      {
+        status: "hypothesis",
+        text: "A draft routing note may help a reviewer spot incomplete requests sooner. This is not a measured result.",
+        sourceIds: ["S1", "S3"],
+      },
+      {
+        status: "unknown",
+        text: "Who is authorized to review access to this resource?",
+        sourceIds: [],
+      },
+    ],
+    gates: [
+      { title: "Check required inputs", rule: "If the resource or purpose is missing, return an incomplete draft. Do not route it for approval." },
+      { title: "Confirm reviewer ownership", rule: "If no authorized reviewer is listed, flag the missing owner rather than guessing who can approve." },
+      { title: "Stop before execution", rule: "Even when the request is complete, recommend a route only. Do not approve, send, write a ticket, or change permissions." },
+    ],
+    handoff: "A human reviewer confirms the purpose and their authority before making a decision in the existing system. This example runs no workflow and changes no access.",
+  },
+  reviewChecklist: [
+    "A missing purpose produces an incomplete draft, not an approval.",
+    "A complete request still waits for the designated human reviewer.",
+    "No test case sends a message, writes a ticket, or changes permissions.",
+  ],
+} as const satisfies RecipeWorkedExample;
+
 export function getRecipeWorkedExample(slug: string): RecipeWorkedExample | undefined {
-  return slug === "biotech-bd-meeting-prep-agent" ? biotechMeetingExample : undefined;
+  if (slug === "biotech-bd-meeting-prep-agent") return biotechMeetingExample;
+  if (slug === "enterprise-workflow-architect-agent") return enterpriseApprovalExample;
 }

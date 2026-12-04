@@ -1,7 +1,9 @@
 import { ChevronDown } from "lucide-react";
-import { recipeExampleDisclosure, recipeFindingLabels, type RecipeWorkedExample } from "@/lib/recipe-examples";
+import { recipeExampleDisclosure, recipeExampleHeadings, recipeFindingLabels, type RecipeWorkedExample } from "@/lib/recipe-examples";
 
 export function RecipeWorkedExampleSection({ example }: { example: RecipeWorkedExample }) {
+  const headings = recipeExampleHeadings(example);
+  const { agenda, gates } = example.output;
   return (
     <details suppressHydrationWarning className="group mt-6 border-y border-white/10">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
@@ -17,7 +19,7 @@ export function RecipeWorkedExampleSection({ example }: { example: RecipeWorkedE
           <p className="mt-2">{recipeExampleDisclosure}</p>
         </div>
         <section>
-          <h4 className="font-semibold text-platinum">Meeting objective</h4>
+          <h4 className="font-semibold text-platinum">{headings.objective}</h4>
           <p className="mt-2">{example.scenario}</p>
         </section>
         <section>
@@ -36,7 +38,7 @@ export function RecipeWorkedExampleSection({ example }: { example: RecipeWorkedE
           </ol>
         </section>
         <section>
-          <h4 className="font-semibold text-platinum">Draft meeting brief</h4>
+          <h4 className="font-semibold text-platinum">{headings.draft}</h4>
           <p className="mt-2">{example.output.summary}</p>
           <ul className="mt-4 divide-y divide-white/10">
             {example.output.findings.map((finding) => (
@@ -49,12 +51,17 @@ export function RecipeWorkedExampleSection({ example }: { example: RecipeWorkedE
               </li>
             ))}
           </ul>
-          <h5 className="mt-4 font-medium text-platinum">Proposed agenda</h5>
+          <h5 className="mt-4 font-medium text-platinum">{headings.steps}</h5>
           <ol className="mt-2 space-y-2">
-            {example.output.agenda.map(({ minutes, topic }) => (
+            {agenda ? agenda.map(({ minutes, topic }) => (
               <li key={topic} className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-3">
                 <span className="text-ion">{minutes} min</span>
                 <span>{topic}</span>
+              </li>
+            )) : gates.map(({ title, rule }) => (
+              <li key={title} className="border-l border-white/15 pl-3">
+                <p className="font-medium text-platinum">{title}</p>
+                <p>{rule}</p>
               </li>
             ))}
           </ol>

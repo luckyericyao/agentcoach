@@ -1,5 +1,5 @@
 import { publicSiteOrigin } from "./public-site";
-import { recipeExampleDisclosure, recipeFindingLabels, type RecipeWorkedExample } from "./recipe-examples";
+import { recipeExampleDisclosure, recipeExampleHeadings, recipeFindingLabels, type RecipeWorkedExample } from "./recipe-examples";
 import { createRecipeSample } from "./recipe-sample";
 import type { AgentRecipe } from "./recipes-data";
 
@@ -7,18 +7,22 @@ const bullets = (items: readonly string[]) => items.map((item) => `- ${item}`).j
 
 function workedExampleSections(example: RecipeWorkedExample) {
   const { sources, output } = example;
+  const headings = recipeExampleHeadings(example);
+  const steps = output.agenda
+    ? output.agenda.map(({ minutes, topic }) => `${minutes} min: ${topic}`)
+    : output.gates.map(({ title, rule }) => `**${title}:** ${rule}`);
   return [
     "## Worked example (synthetic data)",
     `> ${recipeExampleDisclosure}`,
     `### ${example.title}`,
-    `**Meeting objective:** ${example.scenario}`,
+    `**${headings.objective}:** ${example.scenario}`,
     `### Sample source notes\n\n${bullets(sources.map(({ id, label, date, excerpt }) => `**${id} | ${label} (${date})**: ${excerpt}`))}`,
-    `### Draft meeting brief\n\n${output.summary}`,
+    `### ${headings.draft}\n\n${output.summary}`,
     bullets(output.findings.map(({ status, sourceIds, text }) => {
       const references = sourceIds.length ? ` (${sourceIds.join(", ")})` : "";
       return `**${recipeFindingLabels[status]}${references}:** ${text}`;
     })),
-    `### Proposed agenda\n\n${bullets(output.agenda.map(({ minutes, topic }) => `${minutes} min: ${topic}`))}`,
+    `### ${headings.steps}\n\n${bullets(steps)}`,
     `### Human review\n\n${output.handoff}\n\n${bullets(example.reviewChecklist)}`,
   ];
 }
