@@ -471,10 +471,10 @@ The check makes only GET requests, follows no redirects, and requires HTML, HTTP
 200, the expected full SHA, and no `Set-Cookie` on either public page. It retries
 once only if no HTTP response arrives; an unexpected status, revision, or header
 fails immediately.
-Add `--catalog` after the SHA to check the six public industry pages and every JSON
-attachment, Markdown brief, and share image for the same revision and expected
-response headers. None may set cookies, and the downloadable assets and share
-images must also send `X-Robots-Tag: noindex`. JSON and Markdown must identify
+Add `--catalog` after the SHA to check the six public industry pages, each shared
+recipe preview URL, and every JSON attachment, Markdown brief, and share image
+for the same revision and expected response headers. None may set cookies.
+Downloadable assets and share images must send `X-Robots-Tag: noindex`. JSON and Markdown must identify
 the sample, preserve human-review boundaries, and link to its published preview
 without extra query parameters. Attachments over 64 KiB are rejected. For share
 images it checks the PNG signature, declared dimensions, and end marker within
