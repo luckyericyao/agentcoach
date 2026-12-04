@@ -3,7 +3,7 @@ import { recipeExampleDisclosure, recipeFindingLabels, type RecipeWorkedExample 
 
 export function RecipeWorkedExampleSection({ example }: { example: RecipeWorkedExample }) {
   return (
-    <details className="group mt-6 border-y border-white/10">
+    <details suppressHydrationWarning className="group mt-6 border-y border-white/10">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span>Worked example</span>

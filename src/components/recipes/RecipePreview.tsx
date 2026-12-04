@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Copy, X } from "lucide-react";
 import Link from "next/link";
 import { useEarlyAccessMode } from "@/components/landing/EarlyAccessMode";
@@ -25,7 +25,19 @@ export function RecipePreview({ recipe, onClose, returnToResults }: RecipePrevie
   const descriptionId = useId();
   const example = recipe ? getRecipeWorkedExample(recipe.slug) : undefined;
   const hydrated = useHydrated();
-  const inline = Boolean(recipe && returnToResults && !hydrated);
+  const slug = recipe?.slug;
+  const [retainedInline, setRetainedInline] = useState<string | null>(null);
+  if (retainedInline !== null && retainedInline !== slug) setRetainedInline(null);
+
+  // The browser may already have focused a control or opened a native disclosure.
+  const retainUsedPreview = useCallback((element: HTMLElement | null) => {
+    if (!element || !slug) return;
+    const focus = document.activeElement;
+    if ((focus !== element && element.contains(focus)) || element.querySelector("details[open]")) {
+      setRetainedInline(slug);
+    }
+  }, [slug]);
+  const inline = Boolean(recipe && returnToResults && (!hydrated || retainedInline === slug));
   const Preview = inline ? "article" : "dialog";
 
   useEffect(() => {
@@ -51,7 +63,7 @@ export function RecipePreview({ recipe, onClose, returnToResults }: RecipePrevie
     <Preview
       id={inline ? "recipe-preview" : undefined}
       tabIndex={inline ? -1 : undefined}
-      ref={inline ? undefined : dialog}
+      ref={inline ? retainUsedPreview : dialog}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onCancel={(event) => { event.preventDefault(); requestClose(); }}
@@ -214,7 +226,7 @@ function RecipeSampleActions({ recipe, inline }: { recipe: AgentRecipe; inline: 
         {copyState === "copied" ? "Recipe link copied." : copyState === "manual" ? "Clipboard unavailable. Recipe link:" : ""}
       </p> : null}
       {inline ? (
-        <details className="group mt-3">
+        <details suppressHydrationWarning className="group mt-3">
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded border border-white/20 px-3 text-sm font-medium text-platinum transition hover:bg-white/10 [&::-webkit-details-marker]:hidden">
             Share recipe<ChevronDown aria-hidden="true" className="size-4 group-open:rotate-180" />
           </summary>
