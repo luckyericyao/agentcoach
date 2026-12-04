@@ -66,6 +66,7 @@ it("fails a catalog check for mismatched pages, attachments, and public sample l
   const previewBriefLink = `/recipes/samples/${finance.slug}/brief`;
   const mismatchedBriefLink = `/recipes/samples/${sales.slug}/brief`;
   const staleIndustry = `/industries/${industries[0].slug}`;
+  const stalePreview = createRecipeSample(biotech).sourcePath;
   const wrongIndustryType = `/industries/${industries[1].slug}`;
   const staleRevision = "b".repeat(40);
   const methods = new Set<string>();
@@ -75,7 +76,7 @@ it("fails a catalog check for mismatched pages, attachments, and public sample l
     const sample = path.startsWith("/recipes/samples/");
     const brief = sample && path.endsWith("/brief");
     const image = path.startsWith("/recipes/share-image/");
-    response.setHeader("X-AgentCoach-Revision", path === staleIndustry ? staleRevision : revision);
+    response.setHeader("X-AgentCoach-Revision", path === staleIndustry || path === stalePreview ? staleRevision : revision);
     const type = brief ? "text/markdown" : sample ? "application/json" : image && path !== broken ? "image/png" : "text/html";
     response.setHeader("Content-Type", path === wrongIndustryType ? "text/plain" : type);
     if (sample || image) response.setHeader("X-Robots-Tag", "noindex");
@@ -143,6 +144,9 @@ it("fails a catalog check for mismatched pages, attachments, and public sample l
     });
     await expect(failedCheck).rejects.toMatchObject({
       stderr: expect.stringContaining(`FAIL ${staleIndustry}: HTTP 200, expected ${revision}, revision ${staleRevision}.`),
+    });
+    await expect(failedCheck).rejects.toMatchObject({
+      stderr: expect.stringContaining(`FAIL ${stalePreview}: HTTP 200, expected ${revision}, revision ${staleRevision}.`),
     });
     await expect(failedCheck).rejects.toMatchObject({
       stderr: expect.stringContaining(`FAIL ${wrongIndustryType}: expected Content-Type text/html.`),

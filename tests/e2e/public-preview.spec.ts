@@ -24,9 +24,12 @@ test("the release check requires the exact deployed revision", async ({ request,
   const fullCatalog = check(fixtureReleaseRevision, "--catalog");
   expect(fullCatalog.status, fullCatalog.stderr).toBe(0);
   expect(fullCatalog.stdout.split("\n").filter((line) => line.startsWith("PASS ")))
-    .toHaveLength(2 + industries.length + 3 * agentRecipes.length);
+    .toHaveLength(2 + industries.length + 4 * agentRecipes.length);
   for (const { slug } of industries) {
     expect(fullCatalog.stdout).toContain(`PASS /industries/${slug}: HTTP 200, revision ${fixtureReleaseRevision}.`);
+  }
+  for (const sample of agentRecipes.map(createRecipeSample)) {
+    expect(fullCatalog.stdout).toContain(`PASS ${sample.sourcePath}: HTTP 200, revision ${fixtureReleaseRevision}.`);
   }
   const mismatching = check("f".repeat(40));
   expect(mismatching.status).toBe(1);
@@ -37,24 +40,34 @@ test("the release check requires the exact deployed revision", async ({ request,
   }
 });
 
-test("the release check rejects public header and share image regressions with a matching revision", async ({ baseURL }) => {
+test("the release check rejects public header, share image, and preview revision regressions", async ({ baseURL }) => {
   const [nonPng, wrongSize, truncated, oversized, indexedImage] = agentRecipes.map(({ slug }) => recipeShareImagePath(slug));
   const untaggedSample = `/recipes/samples/${agentRecipes[0].slug}`;
   const cookie = "fixture-session=not-a-real-session";
+  const stalePreview = createRecipeSample(agentRecipes[0]).sourcePath;
+  const staleRevision = "f".repeat(40);
+  let stalePreviewOnly = false;
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(baseURL!);
-      url.pathname = request.url!;
+      const requested = new URL(request.url ?? "/", url);
+      url.pathname = requested.pathname;
+      url.search = requested.search;
       const upstream = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(3000) });
       for (const header of ["content-type", "content-disposition", "x-agentcoach-revision", "x-robots-tag"]) {
         const value = upstream.headers.get(header);
         if (value) response.setHeader(header, value);
       }
+      let body = Buffer.from(await upstream.arrayBuffer());
+      if (stalePreviewOnly) {
+        if (`${url.pathname}${url.search}` === stalePreview) response.setHeader("x-agentcoach-revision", staleRevision);
+        response.writeHead(upstream.status).end(body);
+        return;
+      }
       if (url.pathname === "/") response.setHeader("content-type", "application/json");
-      if (url.pathname === "/recipes") response.setHeader("set-cookie", cookie);
+      if (url.pathname === "/recipes" && !url.search) response.setHeader("set-cookie", cookie);
       if (url.pathname === untaggedSample) response.removeHeader("x-robots-tag");
       if (url.pathname === indexedImage) response.setHeader("x-robots-tag", "index");
-      let body = Buffer.from(await upstream.arrayBuffer());
       if (url.pathname === nonPng) body = Buffer.from("Not a PNG");
       if (url.pathname === wrongSize) body.writeUInt32BE(1199, 16);
       if (url.pathname === truncated) body = body.subarray(0, -12);
@@ -71,11 +84,12 @@ test("the release check rejects public header and share image regressions with a
   try {
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Missing local verification address");
-    const result = await promisify(execFile)(process.execPath, ["scripts/check-release.mjs", `http://127.0.0.1:${address.port}`,
+    const check = () => promisify(execFile)(process.execPath, ["scripts/check-release.mjs", `http://127.0.0.1:${address.port}`,
       fixtureReleaseRevision, "--catalog"], { encoding: "utf8", timeout: 15_000 }).then(
       ({ stdout, stderr }) => ({ code: 0, stdout, stderr }),
       ({ code, stdout, stderr }) => ({ code, stdout, stderr }),
     );
+    const result = await check();
     expect(result.code).toBe(1);
     const failures = result.stderr.split("\n").filter((line: string) => line.startsWith("FAIL "));
     expect(failures).toEqual([
@@ -88,7 +102,15 @@ test("the release check rejects public header and share image regressions with a
     ]);
     expect(result.stdout + result.stderr).not.toContain(cookie);
     expect(result.stdout.split("\n").filter((line: string) => line.startsWith("PASS ")))
-      .toHaveLength(2 + industries.length + 3 * agentRecipes.length - failures.length);
+      .toHaveLength(2 + industries.length + 4 * agentRecipes.length - failures.length);
+
+    stalePreviewOnly = true;
+    const staleResult = await check();
+    expect(staleResult.code).toBe(1);
+    expect(staleResult.stdout).toContain(`PASS /recipes: HTTP 200, revision ${fixtureReleaseRevision}.`);
+    expect(staleResult.stderr.split("\n").filter((line: string) => line.startsWith("FAIL "))).toEqual([
+      `FAIL ${stalePreview}: HTTP 200, expected ${fixtureReleaseRevision}, revision ${staleRevision}.`,
+    ]);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

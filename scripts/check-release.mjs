@@ -29,6 +29,9 @@ if (mode === "--catalog") {
     const sourcePath = `/recipes?recipe=${encodeURIComponent(slug)}`;
     const sample = { slug, name, sourcePath, publicUrl: new URL(sourcePath, publicSiteOrigin).href };
     targets.push({
+      path: sourcePath,
+      type: "text/html",
+    }, {
       path: samplePath,
       type: "application/json",
       disposition: `attachment; filename="agentcoach-${slug}-sample-v1.json"`,
