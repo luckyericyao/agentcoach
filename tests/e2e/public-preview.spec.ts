@@ -454,6 +454,50 @@ test("catalog GET filters work when JavaScript is enabled but app scripts fail",
   await expect(results.getByRole("status")).toHaveText("6 sample recipes");
 });
 
+test("an inline recipe already in use survives delayed hydration", async ({ page }) => {
+  let resume = () => {};
+  const hold = new Promise<void>((resolve) => { resume = resolve; });
+  let delayedScripts = 0;
+  await page.route("**/_next/static/**", async (route) => {
+    if (route.request().resourceType() === "script") {
+      delayedScripts += 1;
+      await hold;
+    }
+    await route.continue();
+  });
+
+  const name = "Biotech BD Meeting Prep Agent";
+  const preview = page.locator("#recipe-preview");
+  const share = preview.locator("summary").filter({ hasText: "Share recipe" });
+  const link = preview.getByRole("textbox", { name: "Recipe link", exact: true });
+  const dialog = page.getByRole("dialog", { name, exact: true });
+  try {
+    await page.goto(`/recipes?recipe=${recipe}&q=meeting&industry=biotech-pharma`, { waitUntil: "commit" });
+    await share.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+A");
+    expect(delayedScripts).toBeGreaterThan(0);
+  } finally {
+    resume();
+  }
+
+  await page.waitForLoadState("networkidle");
+  await expect(link).toBeFocused({ timeout: 1500 });
+  await expect(share.locator("..")).toHaveAttribute("open", "");
+  const value = `${publicSiteOrigin}/recipes?recipe=${recipe}`;
+  await expect(link).toHaveValue(value);
+  expect(await link.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([0, value.length]);
+  await expect(dialog).toBeHidden();
+
+  await preview.getByRole("link", { name: "Back to results", exact: true }).press("Enter");
+  await expect(page).toHaveURL((url) => url.hash === "#recipe-results" && !url.searchParams.has("recipe"));
+  await expect(page.getByRole("searchbox", { name: "Search recipes" })).toHaveValue("meeting");
+  await expect(page.getByLabel("Industry", { exact: true })).toHaveValue("biotech-pharma");
+  await page.getByRole("link", { name: `Preview ${name}`, exact: true }).click();
+  await expect(dialog).toBeVisible();
+});
+
 test.describe("public first render without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
