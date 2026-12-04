@@ -1,3 +1,4 @@
+import { getRecipeWorkedExample } from "./recipe-examples";
 import type { AgentRecipe } from "./recipes-data";
 
 export type RecipeFilters = {
@@ -43,13 +44,14 @@ function normalizeRecipeSearch(value: string) {
   return value.normalize("NFKC").toLowerCase()
     .replace(/[\p{Pd},;:()"\u201c\u201d/!?]+/gu, " ")
     .replace(/\.+(?=\s|$)/g, " ")
-    .replace(/[\u2018\u2019]/g, "'");
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ").trim();
 }
 
 export function filterRecipes(recipes: AgentRecipe[], filters: RecipeFilters) {
   const query = filters.query.trim();
-  const terms = normalizeRecipeSearch(query).split(/\s+/).filter(Boolean);
-  if (query && !terms.length) return [];
+  const phrase = normalizeRecipeSearch(query);
+  if (query && !phrase) return [];
   const scoped = recipes.filter((recipe) => {
     if (filters.industry !== "all" && recipe.industrySlug !== filters.industry) return false;
     if (filters.maturity !== "all" && recipe.maturityLevel.toLowerCase() !== filters.maturity) return false;
@@ -57,9 +59,11 @@ export function filterRecipes(recipes: AgentRecipe[], filters: RecipeFilters) {
     if (filters.verified && !recipe.verified) return false;
     return true;
   });
-  if (!terms.length) return scoped;
+  if (!phrase) return scoped;
 
+  const terms = phrase.split(" ");
   const titleMatches: AgentRecipe[] = [];
+  const exampleMatches: AgentRecipe[] = [];
   const otherMatches: AgentRecipe[] = [];
   for (const recipe of scoped) {
     const name = normalizeRecipeSearch(recipe.name);
@@ -67,11 +71,17 @@ export function filterRecipes(recipes: AgentRecipe[], filters: RecipeFilters) {
       titleMatches.push(recipe);
       continue;
     }
+    const example = getRecipeWorkedExample(recipe.slug);
+    const labels = example ? [example.title, ...(example.output.gates?.map(({ title }) => title) ?? [])] : [];
+    if (labels.some((label) => normalizeRecipeSearch(label) === phrase)) {
+      exampleMatches.push(recipe);
+      continue;
+    }
     const details = normalizeRecipeSearch([recipe.domain, recipe.useCase, recipe.shortDescription, recipe.outputFormat,
-      ...recipe.inputExamples, ...recipe.outputExamples, ...recipe.requiredTools].join(" "));
+      ...recipe.inputExamples, ...recipe.outputExamples, ...recipe.requiredTools, ...labels, example?.output.summary].join(" "));
     if (terms.every((term) => name.includes(term) || details.includes(term))) otherMatches.push(recipe);
   }
-  return [...titleMatches, ...otherMatches];
+  return [...titleMatches, ...exampleMatches, ...otherMatches];
 }
 
 export function recipeFilterRecoveries(recipes: AgentRecipe[], filters: RecipeFilters) {

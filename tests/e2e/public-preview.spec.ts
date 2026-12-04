@@ -498,6 +498,20 @@ test("an inline recipe already in use survives delayed hydration", async ({ page
   await expect(dialog).toBeVisible();
 });
 
+test("a catalog search by decision gate opens the matching worked example", async ({ page }) => {
+  const name = "Enterprise Workflow Architect Agent";
+  const query = "Stop before execution.";
+  await page.goto("/recipes");
+  await page.getByRole("searchbox", { name: "Search recipes" }).fill(query);
+  await expect(page).toHaveURL((url) => url.searchParams.get("q") === query);
+  const card = page.getByRole("article", { name, exact: true });
+  await expect(card.getByText("Worked example", { exact: true })).toBeVisible();
+  await card.getByRole("link", { name: `Preview ${name}`, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name, exact: true });
+  await dialog.locator("summary").filter({ hasText: "Worked example" }).press("Enter");
+  await expect(dialog.getByText("Stop before execution", { exact: true })).toBeVisible();
+});
+
 test.describe("public first render without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -748,6 +762,15 @@ test.describe("public first render without JavaScript", () => {
     await expect(page.getByRole("region", { name: "Recipe results", exact: true })).toBeFocused();
     await expect(page.getByRole("status")).toHaveText("1 sample recipe");
     await expect(notice).toHaveCount(0);
+  });
+
+  test("a shared worked example search ranks its recipe first without JavaScript", async ({ page }) => {
+    const query = "Access request review";
+    await page.goto(`/recipes?q=${encodeURIComponent(query)}`);
+    await expect(page.getByRole("searchbox", { name: "Search recipes" })).toHaveValue(query);
+    const first = page.getByRole("article").first();
+    await expect(first).toHaveAccessibleName("Enterprise Workflow Architect Agent");
+    await expect(first.getByText("Worked example", { exact: true })).toBeVisible();
   });
 
   test("enterprise decision gates and the human handoff match both downloads without JavaScript", async ({ page, request }) => {

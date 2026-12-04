@@ -91,9 +91,10 @@ Catalog filters are stored in the URL: `q`, `industry`, `maturity`, `featured=1`
 and `verified=1`. They survive refresh and browser back/forward navigation; the
 server also renders filtered results before JavaScript runs. Without JavaScript,
 Show results and Reset filters navigate using ordinary GET form submissions.
-Search includes the documented output format as well as names, input and output
-examples, and tool context. Titles containing every search term rank first;
-other matches keep the default catalog order. Filters apply before ordering.
+Search includes names, inputs, outputs, tool context, and worked example titles,
+draft summaries, and decision gate names. Recipe titles containing every search
+term rank first, then exact worked example or gate names, then other matches in
+the default catalog order. Filters apply before ordering.
 Common pasted punctuation, such as slashes and sentence endings, does not
 prevent a match or change the original text in the URL.
 The verified filter
