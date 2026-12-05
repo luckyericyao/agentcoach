@@ -390,6 +390,45 @@ for (const javaScriptEnabled of [true, false]) {
       }
     });
 
+    test("the Enterprise example opens a human review workflow and returns to its channel", async ({ page, isMobile }) => {
+      if (isMobile) await page.setViewportSize({ width: 320, height: 670 });
+      await page.goto("/#enterprise");
+      const section = page.getByRole("region", { name: "From public recipes to private enterprise agents.", exact: true });
+      await expect(section).toContainText("Planned capabilities, not a live deployment service.");
+
+      await section.getByRole("link", { name: "Explore sample workflows", exact: true }).focus();
+      await page.keyboard.press("Tab");
+      const exampleLink = section.getByRole("link", { name: "View access review example", exact: true });
+      await expect(exampleLink).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.keyboard.press("Enter");
+
+      const name = "Enterprise Workflow Architect Agent";
+      const preview = javaScriptEnabled
+        ? page.getByRole("dialog", { name, exact: true })
+        : page.locator("#recipe-preview").and(page.getByRole("article", { name, exact: true }));
+      await expect(page).toHaveURL("/recipes?industry=enterprise-operations&recipe=enterprise-workflow-architect-agent#recipe-preview");
+      await expect(preview).toBeVisible();
+      if (javaScriptEnabled) {
+        await expect(preview.getByRole("button", { name: "Close recipe preview" })).toBeFocused();
+      } else {
+        await expect(preview).toBeFocused();
+      }
+      await preview.locator("summary").filter({ hasText: "Worked example" }).press("Enter");
+      await expect(preview.getByRole("heading", { name: "Access request review", exact: true })).toBeVisible();
+      await expect(preview.getByRole("heading", { name: "Decision gates", exact: true })).toBeVisible();
+      await expect(preview.getByText("Synthetic data", { exact: true })).toBeVisible();
+
+      if (javaScriptEnabled) {
+        await page.keyboard.press("Escape");
+      } else {
+        await preview.getByRole("link", { name: "Back to results", exact: true }).press("Enter");
+      }
+      await expect(page).toHaveURL((url) => url.pathname === "/recipes" && url.search === "?industry=enterprise-operations");
+      await expect(page.getByLabel("Industry", { exact: true })).toHaveValue("enterprise-operations");
+      await expect(preview).toBeHidden();
+    });
+
     test("the sample shortcut brings the recipe section and next Tab into view", async ({ page }) => {
       await page.goto("/industries/biotech-pharma");
       const shortcut = page.getByRole("link", { name: "See sample recipes", exact: true });
