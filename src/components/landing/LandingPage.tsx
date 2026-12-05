@@ -433,10 +433,16 @@ export function LandingPage() {
                 Planned capabilities, not a live deployment service. Private runtime,
                 role-based access, and internal integrations are not available yet.
               </p>
-              <Link href={earlyAccessOpen ? "/become-a-client#client-access" : "/recipes"}
-                className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-platinum transition hover:text-ion">
-                {earlyAccessOpen ? "Discuss a private workflow" : "Explore sample workflows"}<ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
+              <div className="mt-7 flex flex-wrap gap-x-6 gap-y-1">
+                <Link href={earlyAccessOpen ? "/become-a-client#client-access" : "/recipes"}
+                  className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-platinum transition hover:text-ion">
+                  {earlyAccessOpen ? "Discuss a private workflow" : "Explore sample workflows"}<ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                </Link>
+                <a href={`${recipePreviewPath("enterprise-workflow-architect-agent", "industry=enterprise-operations")}#recipe-preview`}
+                  className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ion transition hover:text-platinum">
+                  View access review example<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                </a>
+              </div>
             </div>
 
             <div className="grid gap-8">
