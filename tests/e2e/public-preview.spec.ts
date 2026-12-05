@@ -545,6 +545,7 @@ test("a catalog search by decision gate opens the matching worked example", asyn
   await expect(page).toHaveURL((url) => url.searchParams.get("q") === query);
   const card = page.getByRole("article", { name, exact: true });
   await expect(card.getByText("Worked example", { exact: true })).toBeVisible();
+  await expect(card.getByText("Access request review", { exact: true })).toBeVisible();
   await card.getByRole("link", { name: `Preview ${name}`, exact: true }).click();
   const dialog = page.getByRole("dialog", { name, exact: true });
   await dialog.locator("summary").filter({ hasText: "Worked example" }).press("Enter");
@@ -803,13 +804,23 @@ test.describe("public first render without JavaScript", () => {
     await expect(notice).toHaveCount(0);
   });
 
-  test("a shared worked example search ranks its recipe first without JavaScript", async ({ page }) => {
+  test("worked example titles are visible on matching cards without JavaScript", { tag: "@webkit-public" }, async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 670 });
+    await page.goto("/recipes");
+    const cards = page.getByRole("article");
+    const label = "Worked example";
+    await expect(cards.getByText(label, { exact: true })).toHaveCount(2);
+    const biotech = page.getByRole("article", { name: "Biotech BD Meeting Prep Agent", exact: true });
+    await expect(biotech.getByText("Partnering meeting brief", { exact: true })).toBeVisible();
+
     const query = "Access request review";
     await page.goto(`/recipes?q=${encodeURIComponent(query)}`);
     await expect(page.getByRole("searchbox", { name: "Search recipes" })).toHaveValue(query);
-    const first = page.getByRole("article").first();
+    const first = cards.first();
     await expect(first).toHaveAccessibleName("Enterprise Workflow Architect Agent");
-    await expect(first.getByText("Worked example", { exact: true })).toBeVisible();
+    await expect(first.getByText(label, { exact: true })).toBeVisible();
+    await expect(first.getByText(query, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
   test("enterprise decision gates and the human handoff match both downloads without JavaScript", async ({ page, request }) => {

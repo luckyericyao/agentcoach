@@ -178,7 +178,7 @@ export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
                 <dt className="font-medium text-platinum">Output</dt>
                 <dd className="text-steel [overflow-wrap:anywhere]">{recipe.outputExamples[0]}</dd>
               </dl>
-              {getRecipeWorkedExample(recipe.slug) ? <p className="mt-3 text-xs font-medium text-ion">Worked example</p> : null}
+              <WorkedExampleLabel slug={recipe.slug} />
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-7">
                 <a href={`${recipePreviewPath(recipe.slug, filterQuery)}#recipe-preview`} aria-label={`Preview ${recipe.name}`}
                   onClick={(event) => {
@@ -217,5 +217,17 @@ export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
         </div>
       )}
     </div>
+  );
+}
+
+function WorkedExampleLabel({ slug }: { slug: string }) {
+  const example = getRecipeWorkedExample(slug);
+  if (!example) return null;
+
+  return (
+    <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-xs leading-5">
+      <span className="font-medium text-ion">Worked example</span>
+      <span className="text-platinum">{example.title}</span>
+    </p>
   );
 }
