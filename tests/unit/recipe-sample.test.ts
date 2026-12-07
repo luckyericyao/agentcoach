@@ -5,7 +5,7 @@ import { agentRecipes } from "@/lib/recipes-data";
 import { createRecipeSample, recipePreviewPath, recipeSampleFilename, recipeSamplePath } from "@/lib/recipe-sample";
 
 const workedRecipes = [
-  "biotech-bd-meeting-prep-agent", "enterprise-workflow-architect-agent",
+  "biotech-bd-meeting-prep-agent", "enterprise-workflow-architect-agent", "codex-full-stack-builder-agent",
 ].map((slug) => agentRecipes.find((recipe) => recipe.slug === slug)!);
 
 describe("portable public sample contract", () => {
@@ -90,12 +90,18 @@ describe("portable public sample contract", () => {
     expect(cited).toEqual(new Set(sourceIds));
     if (recipe.slug === "biotech-bd-meeting-prep-agent") {
       expect(example.output.agenda?.reduce((total, step) => total + step.minutes, 0)).toBe(20);
-    } else {
+    } else if (recipe.slug === "enterprise-workflow-architect-agent") {
       expect(example.output.gates?.map(({ title }) => title)).toEqual([
         "Check required inputs", "Confirm reviewer ownership", "Stop before execution",
       ]);
       expect(example.output.summary).toContain("Status: incomplete.");
       expect(example.output.handoff).toContain("This example runs no workflow and changes no access.");
+    } else {
+      expect(example.output.gates?.map(({ title }) => title)).toEqual([
+        "Compare scope to request", "Report unrun checks separately", "Keep publishing separate",
+      ]);
+      expect(example.output.summary).toContain("Status: verification pending.");
+      expect(example.output.handoff).toContain("This sample runs no checks, edits no repository, and publishes nothing.");
     }
   });
 
@@ -115,6 +121,7 @@ describe("portable public sample contract", () => {
       expect(appendix).toContain(`- **${id} | ${label} (${date})**: ${excerpt}`);
     }
     expect(appendix).toContain(example.output.summary);
+    if ("draftHeading" in example.output) expect(appendix).toContain(`### ${example.output.draftHeading}`);
     const statusLabels = { documented: "Documented in sample", hypothesis: "Working hypothesis", unknown: "Open question" };
     for (const { status, sourceIds, text } of example.output.findings) {
       const references = sourceIds.length ? ` (${sourceIds.join(", ")})` : "";

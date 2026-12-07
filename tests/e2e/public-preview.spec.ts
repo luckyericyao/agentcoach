@@ -809,7 +809,7 @@ test.describe("public first render without JavaScript", () => {
     await page.goto("/recipes");
     const cards = page.getByRole("article");
     const label = "Worked example";
-    await expect(cards.getByText(label, { exact: true })).toHaveCount(2);
+    await expect(cards.getByText(label, { exact: true })).toHaveCount(3);
     const biotech = page.getByRole("article", { name: "Biotech BD Meeting Prep Agent", exact: true });
     await expect(biotech.getByText("Partnering meeting brief", { exact: true })).toBeVisible();
 
@@ -820,6 +820,40 @@ test.describe("public first render without JavaScript", () => {
     await expect(first).toHaveAccessibleName("Enterprise Workflow Architect Agent");
     await expect(first.getByText(label, { exact: true })).toBeVisible();
     await expect(first.getByText(query, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test("the coding review packet distinguishes unrun checks in the preview and downloads", { tag: "@webkit-public" }, async ({ page, request }) => {
+    await page.setViewportSize({ width: 320, height: 670 });
+    const title = "Keyboard filter review packet";
+    const slug = "codex-full-stack-builder-agent";
+    const recipeName = "Codex Full-Stack Builder Agent";
+    await page.goto(`/recipes?industry=coding-automation&q=${encodeURIComponent(title)}`);
+    const card = page.getByRole("article", { name: recipeName, exact: true });
+    await expect(card.getByText(title, { exact: true })).toBeVisible();
+    await card.getByRole("link", { name: `Preview ${recipeName}`, exact: true }).press("Enter");
+    await expect(page).toHaveURL((url) => url.hash === "#recipe-preview" && url.searchParams.get("recipe") === slug);
+
+    const preview = page.locator("#recipe-preview");
+    await expect(preview).toBeFocused();
+    await preview.locator("summary").filter({ hasText: "Worked example" }).press("Enter");
+    await expect(preview.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(preview.getByRole("heading", { name: "Draft review packet", exact: true })).toBeVisible();
+    await expect(preview.getByText("Synthetic data", { exact: true })).toBeVisible();
+
+    const sampleResponse = await request.get((await preview.getByRole("link", { name: "Download sample JSON" }).getAttribute("href"))!);
+    const briefResponse = await request.get((await preview.getByRole("link", { name: "Download Markdown review brief" }).getAttribute("href"))!);
+    expect(sampleResponse.ok()).toBe(true);
+    expect(briefResponse.ok()).toBe(true);
+    const sample = await sampleResponse.json();
+    expect(sample.review).toMatchObject({ status: "unverified", humanReviewRequired: true, executionAvailable: false });
+    const example = sample.workedExample as RecipeWorkedExample;
+    expect(example).toMatchObject({ kind: "synthetic", title });
+    const brief = await briefResponse.text();
+    for (const content of [example.output.summary, example.output.handoff, ...example.output.gates!.map(({ rule }) => rule)]) {
+      await expect(preview.getByText(content, { exact: true })).toBeVisible();
+      expect(brief).toContain(content);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 

@@ -19,7 +19,7 @@ export type RecipeWorkedExample = Readonly<{
     handoff: string;
   } & (
     | { agenda: readonly { minutes: number; topic: string }[]; gates?: never }
-    | { gates: readonly { title: string; rule: string }[]; agenda?: never }
+    | { gates: readonly { title: string; rule: string }[]; agenda?: never; draftHeading?: string }
   );
   reviewChecklist: readonly string[];
 }>;
@@ -27,7 +27,7 @@ export type RecipeWorkedExample = Readonly<{
 export function recipeExampleHeadings(example: RecipeWorkedExample) {
   return example.output.agenda
     ? { objective: "Meeting objective", draft: "Draft meeting brief", steps: "Proposed agenda" }
-    : { objective: "Workflow objective", draft: "Draft routing note", steps: "Decision gates" };
+    : { objective: "Workflow objective", draft: example.output.draftHeading ?? "Draft routing note", steps: "Decision gates" };
 }
 
 const biotechMeetingExample = {
@@ -142,7 +142,60 @@ const enterpriseApprovalExample = {
   ],
 } as const satisfies RecipeWorkedExample;
 
+const codexReviewExample = {
+  kind: "synthetic",
+  title: "Keyboard filter review packet",
+  scenario: "Turn a request about a fictional catalog's filter reset into a small code change and a maintainer handoff. When a keyboard user clears filters, focus should move to the updated results.",
+  sources: [
+    {
+      id: "S1", date: "2026-11-03", label: "Sample change request",
+      excerpt: "Clear the selected filters, restore all results, and move focus to the results heading. Leave other catalog behavior alone.",
+    },
+    {
+      id: "S2", date: "2026-11-04", label: "Sample diff summary",
+      excerpt: "The draft changes the reset handler and adds a keyboard regression check. It does not change dependencies, routes, or deployment settings.",
+    },
+    {
+      id: "S3", date: "2026-11-05", label: "Sample validation record",
+      excerpt: "Recorded in this scenario: lint passed; keyboard regression and production build were not run.",
+    },
+  ],
+  output: {
+    draftHeading: "Draft review packet",
+    summary: "Status: verification pending. The draft is scoped to filter reset. Before marking it ready to merge, run the keyboard regression and production build and record the actual results.",
+    findings: [
+      {
+        status: "documented",
+        text: "The sample diff addresses the reset handler and adds a check for the requested focus behavior.",
+        sourceIds: ["S1", "S2"],
+      },
+      {
+        status: "documented",
+        text: "The sample record lists lint as passed. Neither the keyboard regression nor the production build has a result.",
+        sourceIds: ["S3"],
+      },
+      {
+        status: "unknown",
+        text: "Does focus land on the updated heading when the reset is activated from the keyboard?",
+        sourceIds: [],
+      },
+    ],
+    gates: [
+      { title: "Compare scope to request", rule: "Review the reset handler and regression check. Keep other catalog behavior unchanged." },
+      { title: "Report unrun checks separately", rule: "Keep the keyboard regression and build marked not run until there is a result for this revision." },
+      { title: "Keep publishing separate", rule: "Prepare local review notes only. Merge and deployment require the maintainer's authorization." },
+    ],
+    handoff: "The maintainer reviews the diff and checks the real keyboard and build results before deciding to merge. This sample runs no checks, edits no repository, and publishes nothing.",
+  },
+  reviewChecklist: [
+    "Verify that resetting filters restores all results.",
+    "Verify focus moves to the updated results heading and the next Tab reaches a result.",
+    "Keep passed, failed, and not run as separate statuses in the review notes.",
+  ],
+} as const satisfies RecipeWorkedExample;
+
 export function getRecipeWorkedExample(slug: string): RecipeWorkedExample | undefined {
   if (slug === "biotech-bd-meeting-prep-agent") return biotechMeetingExample;
   if (slug === "enterprise-workflow-architect-agent") return enterpriseApprovalExample;
+  if (slug === "codex-full-stack-builder-agent") return codexReviewExample;
 }
