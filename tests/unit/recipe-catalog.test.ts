@@ -70,6 +70,8 @@ describe("recipe search and URL filters", () => {
     ["Stop before execution.", "enterprise-workflow-architect-agent"],
     ["missing purpose", "enterprise-workflow-architect-agent"],
     ["Partnering meeting brief", "biotech-bd-meeting-prep-agent"],
+    ["Keyboard filter review packet", "codex-full-stack-builder-agent"],
+    ["Report unrun checks separately", "codex-full-stack-builder-agent"],
   ])("finds the worked example for %s without bypassing industry filters", (query, slug) => {
     const filters = { ...defaultRecipeFilters, query };
     expect(filterRecipes(agentRecipes, filters)[0]?.slug).toBe(slug);
