@@ -19,6 +19,7 @@ const recoveryLabels: Record<keyof RecipeFilters, string> = {
   maturity: "Any maturity",
   featured: "Include non-featured samples",
   verified: "Include unverified samples",
+  examples: "Include recipes without examples",
 };
 
 export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
@@ -128,14 +129,18 @@ export function RecipeCatalog({ industries, recipes }: RecipeCatalogProps) {
             </select>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
-          <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-platinum">
+        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-7 sm:gap-y-3">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-platinum sm:gap-3">
             <input type="checkbox" name="featured" value="1" checked={filters.featured} onChange={(event) => updateFilters({ featured: event.target.checked })}
               className="size-4 accent-platinum" />Featured
           </label>
-          <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-platinum">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-platinum sm:gap-3">
             <input type="checkbox" name="verified" value="1" checked={filters.verified} onChange={(event) => updateFilters({ verified: event.target.checked })}
               className="size-4 accent-platinum" />Verified
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-platinum sm:gap-3">
+            <input type="checkbox" name="examples" value="1" checked={filters.examples} onChange={(event) => updateFilters({ examples: event.target.checked })}
+              className="size-4 accent-platinum" />Worked examples only
           </label>
           <button type="submit"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-white/20 bg-white/[0.05] px-3 text-sm font-semibold text-platinum transition hover:bg-white/10">

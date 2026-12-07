@@ -112,6 +112,20 @@ describe("recipe search and URL filters", () => {
   it("does not fabricate verified results", () => {
     expect(filterRecipes(agentRecipes, { ...defaultRecipeFilters, verified: true })).toHaveLength(0);
   });
+  it("filters by worked examples without bypassing search, industry, or verification", () => {
+    const filters = { ...defaultRecipeFilters, examples: true };
+    expect(filterRecipes(agentRecipes, filters).map(({ slug }) => slug)).toEqual([
+      "biotech-bd-meeting-prep-agent", "codex-full-stack-builder-agent", "enterprise-workflow-architect-agent",
+    ]);
+    expect(filterRecipes(agentRecipes, { ...filters, query: "Keyboard filter review packet", industry: "coding-automation" }))
+      .toMatchObject([{ slug: "codex-full-stack-builder-agent" }]);
+    expect(filterRecipes(agentRecipes, { ...filters, verified: true })).toHaveLength(0);
+    const noExamples = { ...filters, industry: "finance-market-research" };
+    expect(filterRecipes(agentRecipes, noExamples)).toHaveLength(0);
+    expect(recipeFilterRecoveries(agentRecipes, noExamples)).toContainEqual({
+      key: "examples", query: "industry=finance-market-research", count: 1,
+    });
+  });
   it("recommends only single-filter changes that return actual samples", () => {
     const filters = { ...defaultRecipeFilters, query: "earnings", industry: "biotech-pharma", featured: true };
     expect(recipeFilterRecoveries(agentRecipes, filters)).toEqual([
@@ -128,8 +142,9 @@ describe("recipe search and URL filters", () => {
     expect(recipeFilterRecoveries(agentRecipes, { ...defaultRecipeFilters, query: "not a matching term", verified: true })).toEqual([]);
   });
   it("restores valid filters from a shareable URL", () => {
-    const filters = { query: "earnings call", industry: "finance-market-research", maturity: "preview", featured: true, verified: false };
+    const filters = { ...defaultRecipeFilters, query: "earnings call", industry: "finance-market-research", maturity: "preview", featured: true, examples: true };
     expect(readRecipeFilters(new URLSearchParams(recipeFiltersQuery(filters)), agentRecipes)).toEqual(filters);
+    expect(readRecipeFilters(new URLSearchParams("examples=true"), agentRecipes).examples).toBe(false);
   });
   it("falls back safely for unknown categories and limits search length", () => {
     const filters = readRecipeFilters(new URLSearchParams({ industry: "unknown", maturity: "made-up", featured: "true", q: "x".repeat(300) }), agentRecipes);

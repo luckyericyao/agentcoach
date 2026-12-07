@@ -429,6 +429,56 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(preview).toBeHidden();
     });
 
+    test("worked examples filter survives preview and recovers without losing the industry", { tag: "@webkit-public" }, async ({ page, isMobile }) => {
+      if (isMobile) await page.setViewportSize({ width: 320, height: 670 });
+      await page.goto("/recipes");
+      const filter = page.getByRole("checkbox", { name: "Worked examples only", exact: true });
+      const results = page.getByRole("region", { name: "Recipe results", exact: true });
+      const count = results.getByRole("status");
+      await filter.press("Space");
+      if (!javaScriptEnabled) {
+        await expect(count).toHaveText("6 sample recipes");
+        await page.getByRole("button", { name: "Show results", exact: true }).press("Enter");
+        await expect(results).toBeFocused();
+      }
+      await expect(page).toHaveURL((url) => url.searchParams.get("examples") === "1");
+      await expect(count).toHaveText("3 sample recipes");
+      await page.reload();
+      await expect(filter).toBeChecked();
+      await expect(count).toHaveText("3 sample recipes");
+      await expect(page.getByRole("article").getByText("Worked example", { exact: true })).toHaveCount(3);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+      const name = "Codex Full-Stack Builder Agent";
+      await page.getByRole("link", { name: `Preview ${name}`, exact: true }).press("Enter");
+      const preview = javaScriptEnabled
+        ? page.getByRole("dialog", { name, exact: true })
+        : page.locator("#recipe-preview").and(page.getByRole("article", { name, exact: true }));
+      await expect(preview).toBeVisible();
+      await expect(page).toHaveURL((url) => url.searchParams.get("examples") === "1" &&
+        url.searchParams.get("recipe") === "codex-full-stack-builder-agent");
+      if (javaScriptEnabled) {
+        await preview.getByRole("button", { name: "Close recipe preview" }).press("Enter");
+      } else {
+        await preview.getByRole("link", { name: "Back to results", exact: true }).press("Enter");
+      }
+      await expect(preview).toBeHidden();
+      await expect(filter).toBeChecked();
+      await expect(count).toHaveText("3 sample recipes");
+
+      await page.goto("/recipes?industry=finance-market-research&examples=1");
+      await expect(count).toHaveText("0 sample recipes");
+      await page.getByRole("link", { name: "Include recipes without examples (1)", exact: true }).press("Enter");
+      await expect(page).toHaveURL("/recipes?industry=finance-market-research#recipe-results");
+      await expect(results).toBeFocused();
+      await expect(count).toHaveText("1 sample recipe");
+      await expect(filter).not.toBeChecked();
+      await expect(page.getByRole("heading", { name: "Finance Earnings Call Analyst", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Reset filters", exact: true }).press("Enter");
+      await expect(page).toHaveURL((url) => url.searchParams.size === 0);
+      await expect(count).toHaveText("6 sample recipes");
+    });
+
     test("the sample shortcut brings the recipe section and next Tab into view", async ({ page }) => {
       await page.goto("/industries/biotech-pharma");
       const shortcut = page.getByRole("link", { name: "See sample recipes", exact: true });
