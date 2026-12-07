@@ -7,10 +7,11 @@ export type RecipeFilters = {
   maturity: string;
   featured: boolean;
   verified: boolean;
+  examples: boolean;
 };
 
 export const defaultRecipeFilters: RecipeFilters = {
-  query: "", industry: "all", maturity: "all", featured: false, verified: false,
+  query: "", industry: "all", maturity: "all", featured: false, verified: false, examples: false,
 };
 
 export function readRecipeSelection(params: Pick<URLSearchParams, "getAll">, recipes: AgentRecipe[]) {
@@ -27,6 +28,7 @@ export function readRecipeFilters(params: Pick<URLSearchParams, "get">, recipes:
     maturity: recipes.some((recipe) => recipe.maturityLevel.toLowerCase() === maturity) ? maturity! : "all",
     featured: params.get("featured") === "1",
     verified: params.get("verified") === "1",
+    examples: params.get("examples") === "1",
   };
 }
 
@@ -37,6 +39,7 @@ export function recipeFiltersQuery(filters: RecipeFilters) {
   if (filters.maturity !== "all") params.set("maturity", filters.maturity);
   if (filters.featured) params.set("featured", "1");
   if (filters.verified) params.set("verified", "1");
+  if (filters.examples) params.set("examples", "1");
   return params.toString();
 }
 
@@ -57,6 +60,7 @@ export function filterRecipes(recipes: AgentRecipe[], filters: RecipeFilters) {
     if (filters.maturity !== "all" && recipe.maturityLevel.toLowerCase() !== filters.maturity) return false;
     if (filters.featured && !recipe.featured) return false;
     if (filters.verified && !recipe.verified) return false;
+    if (filters.examples && !getRecipeWorkedExample(recipe.slug)) return false;
     return true;
   });
   if (!phrase) return scoped;
@@ -85,7 +89,7 @@ export function filterRecipes(recipes: AgentRecipe[], filters: RecipeFilters) {
 }
 
 export function recipeFilterRecoveries(recipes: AgentRecipe[], filters: RecipeFilters) {
-  const keys = ["query", "industry", "maturity", "featured", "verified"] as const;
+  const keys = ["query", "industry", "maturity", "featured", "verified", "examples"] as const;
   return keys.flatMap((key) => {
     if (filters[key] === defaultRecipeFilters[key]) return [];
     const relaxed = { ...filters, [key]: defaultRecipeFilters[key] };
