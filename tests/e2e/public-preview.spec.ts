@@ -40,13 +40,16 @@ test("the release check requires the exact deployed revision", async ({ request,
   }
 });
 
-test("the release check rejects public header, share image, and preview revision regressions", async ({ baseURL }) => {
+test("the release check rejects public header, preview, and attachment regressions", async ({ baseURL }) => {
   const [nonPng, wrongSize, truncated, oversized, indexedImage] = agentRecipes.map(({ slug }) => recipeShareImagePath(slug));
   const untaggedSample = `/recipes/samples/${agentRecipes[0].slug}`;
   const cookie = "fixture-session=not-a-real-session";
   const stalePreview = createRecipeSample(agentRecipes[0]).sourcePath;
   const staleRevision = "f".repeat(40);
-  let stalePreviewOnly = false;
+  const missingExample = "/recipes/samples/biotech-bd-meeting-prep-agent";
+  const changedExample = "/recipes/samples/enterprise-workflow-architect-agent";
+  const unexpectedExample = "/recipes/samples/finance-earnings-call-analyst";
+  let variant: "headers-and-images" | "stale-preview" | "worked-examples" = "headers-and-images";
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(baseURL!);
@@ -59,8 +62,26 @@ test("the release check rejects public header, share image, and preview revision
         if (value) response.setHeader(header, value);
       }
       let body = Buffer.from(await upstream.arrayBuffer());
-      if (stalePreviewOnly) {
+      if (variant === "stale-preview") {
         if (`${url.pathname}${url.search}` === stalePreview) response.setHeader("x-agentcoach-revision", staleRevision);
+        response.writeHead(upstream.status).end(body);
+        return;
+      }
+      if (variant === "worked-examples") {
+        if ([missingExample, changedExample, unexpectedExample].includes(url.pathname)) {
+          const sample = JSON.parse(body.toString("utf8"));
+          if (url.pathname === missingExample) delete sample.workedExample;
+          if (url.pathname === changedExample) sample.workedExample.output.handoff = "Incorrect approval.";
+          if (url.pathname === unexpectedExample) sample.workedExample = { kind: "synthetic", title: "Unpublished example" };
+          body = Buffer.from(JSON.stringify(sample));
+        }
+        if ([missingExample, changedExample, unexpectedExample].some((path) => `${path}/brief` === url.pathname)) {
+          let text = body.toString("utf8");
+          if (url.pathname === `${missingExample}/brief`) text = text.split("\n## Worked example (synthetic data)")[0];
+          if (url.pathname === `${changedExample}/brief`) text = text.replace(/(### Human review\n\n)[^\n]+/, "$1Incorrect approval.");
+          if (url.pathname === `${unexpectedExample}/brief`) text += "\n## Worked example (synthetic data)\n\n### Unpublished example\n";
+          body = Buffer.from(text);
+        }
         response.writeHead(upstream.status).end(body);
         return;
       }
@@ -104,13 +125,22 @@ test("the release check rejects public header, share image, and preview revision
     expect(result.stdout.split("\n").filter((line: string) => line.startsWith("PASS ")))
       .toHaveLength(2 + industries.length + 4 * agentRecipes.length - failures.length);
 
-    stalePreviewOnly = true;
+    variant = "stale-preview";
     const staleResult = await check();
     expect(staleResult.code).toBe(1);
     expect(staleResult.stdout).toContain(`PASS /recipes: HTTP 200, revision ${fixtureReleaseRevision}.`);
     expect(staleResult.stderr.split("\n").filter((line: string) => line.startsWith("FAIL "))).toEqual([
       `FAIL ${stalePreview}: HTTP 200, expected ${fixtureReleaseRevision}, revision ${staleRevision}.`,
     ]);
+
+    variant = "worked-examples";
+    const workedResult = await check();
+    expect(workedResult.code).toBe(1);
+    expect(workedResult.stderr.split("\n").filter((line: string) => line.startsWith("FAIL "))).toEqual(
+      [missingExample, unexpectedExample, changedExample].flatMap((path) => [path, `${path}/brief`])
+        .map((path) => `FAIL ${path}: attachment does not match the published worked example.`),
+    );
+    expect(workedResult.stdout + workedResult.stderr).not.toContain("Incorrect approval.");
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

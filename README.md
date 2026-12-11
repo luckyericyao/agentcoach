@@ -482,7 +482,10 @@ recipe preview URL, and every JSON attachment, Markdown brief, and share image
 for the same revision and expected response headers. None may set cookies.
 Downloadable assets and share images must send `X-Robots-Tag: noindex`. JSON and Markdown must identify
 the sample, preserve human-review boundaries, and link to its published preview
-without extra query parameters. Attachments over 64 KiB are rejected. For share
+without extra query parameters. Worked examples must match the catalog data in
+JSON, and the Markdown appendix must retain its synthetic disclosure, checkpoints,
+and human review handoff. Recipes without examples must not advertise an
+example in either download. Attachments over 64 KiB are rejected. For share
 images it checks the PNG signature, declared dimensions, and end marker within
 a 200,000-byte limit. The full browser suite separately checks complete
 attachment content and PNG decoding. A missing platform revision is reported as
