@@ -79,16 +79,18 @@ The preview also links to a human-readable Markdown review brief at
 human-review boundaries, plus a link back to the public sample. Both formats
 use native downloads with or without JavaScript.
 
-Biotech BD Meeting Prep and Enterprise Workflow Architect include their worked
-examples in the preview, Markdown brief, and JSON v1 package (as
-`workedExample`). Each uses dated synthetic sources and separates documented
-findings, hypotheses, and open questions. The Biotech brief has a timed agenda;
-the Enterprise example checks for missing inputs, assigns approval to a human,
-and stops before sending anything or changing access. Both are hand-authored
-illustrations, not real cases, agent runs, or professional verification.
+Biotech BD Meeting Prep, Enterprise Workflow Architect, and Codex Full-Stack
+Builder include worked examples in the preview, Markdown brief, and JSON v1
+package (as `workedExample`). The examples use dated synthetic sources and
+distinguish documented findings from open questions. The Biotech brief has a
+timed agenda; the Enterprise example keeps approval with a human; the Codex
+review packet distinguishes recorded checks from those not yet run. These are
+hand-authored illustrations, not real cases, agent runs, or professional
+verification. The homepage's Browse worked examples link opens the filtered
+results directly.
 
 Catalog filters are stored in the URL: `q`, `industry`, `maturity`, `featured=1`,
-and `verified=1`. They survive refresh and browser back/forward navigation; the
+`verified=1`, and `examples=1`. They survive refresh and browser back/forward navigation; the
 server also renders filtered results before JavaScript runs. Without JavaScript,
 Show results and Reset filters navigate using ordinary GET form submissions.
 Search includes names, inputs, outputs, tool context, and worked example titles,

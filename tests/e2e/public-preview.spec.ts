@@ -459,6 +459,33 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(preview).toBeHidden();
     });
 
+    test("the homepage shortcut focuses the worked example results", { tag: "@webkit-public" }, async ({ page, isMobile, browserName }) => {
+      if (isMobile) await page.setViewportSize({ width: 320, height: 670 });
+      await page.goto("/#featured-recipes");
+      const shortcut = page.locator("#featured-recipes").getByRole("link", { name: "Browse worked examples", exact: true });
+      await expect(shortcut).toHaveAttribute("href", "/recipes?examples=1#recipe-results");
+      expect(await shortcut.evaluate((link) => {
+        const bounds = link.getBoundingClientRect();
+        return bounds.height >= 44 && bounds.left >= 0 && bounds.right <= innerWidth;
+      })).toBe(true);
+      await shortcut.press("Enter");
+      await expect(page).toHaveURL("/recipes?examples=1#recipe-results");
+      const results = page.getByRole("region", { name: "Recipe results", exact: true });
+      await expect(results).toBeFocused();
+      await expect(results.getByRole("status")).toHaveText("3 sample recipes");
+      await expect(results.getByRole("status")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("checkbox", { name: "Worked examples only", exact: true })).toBeChecked();
+      await expect(page.getByRole("article").getByText("Worked example", { exact: true })).toHaveCount(3);
+
+      await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
+      const first = page.getByRole("link", { name: "Preview Biotech BD Meeting Prep Agent", exact: true });
+      await expect(first).toBeFocused();
+      await expect(first).toBeInViewport({ ratio: 1 });
+      await page.goBack();
+      await expect(page).toHaveURL("/#featured-recipes");
+      await expect(shortcut).toBeVisible();
+    });
+
     test("worked examples filter survives preview and recovers without losing the industry", { tag: "@webkit-public" }, async ({ page, isMobile }) => {
       if (isMobile) await page.setViewportSize({ width: 320, height: 670 });
       await page.goto("/recipes");
