@@ -287,6 +287,10 @@ export function LandingPage() {
               Illustrative, unverified examples of how domain expertise becomes a
               structured agent system. Human review is part of every workflow.
             </p>
+            <a href="/recipes?examples=1#recipe-results"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ion transition hover:text-platinum">
+              Browse worked examples<ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+            </a>
           </div>
 
           <div className="mt-14 grid gap-4 lg:grid-cols-2">
