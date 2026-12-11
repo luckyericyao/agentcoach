@@ -1,4 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
+import { getRecipeWorkedExample, recipeExampleDisclosure } from "../src/lib/recipe-examples.ts";
 
 const [originArg, expected, mode, ...extra] = process.argv.slice(2);
 
@@ -27,7 +29,8 @@ if (mode === "--catalog") {
   for (const { slug, name } of agentRecipes) {
     const samplePath = `/recipes/samples/${encodeURIComponent(slug)}`;
     const sourcePath = `/recipes?recipe=${encodeURIComponent(slug)}`;
-    const sample = { slug, name, sourcePath, publicUrl: new URL(sourcePath, publicSiteOrigin).href };
+    const sample = { slug, name, sourcePath, publicUrl: new URL(sourcePath, publicSiteOrigin).href,
+      workedExample: getRecipeWorkedExample(slug) };
     targets.push({
       path: sourcePath,
       type: "text/html",
@@ -55,6 +58,8 @@ const moduleKeys = [
 ];
 const sampleContractError = "attachment body does not match the public sample contract.";
 const permalinkError = "attachment does not point to its published sample permalink.";
+const workedExampleError = "attachment does not match the published worked example.";
+const workedExampleHeading = "## Worked example (synthetic data)";
 
 async function readBoundedBody(response, limit) {
   const reader = response.body?.getReader();
@@ -81,7 +86,7 @@ function matchesPngEnvelope(body, { width, height }) {
     && body.subarray(-pngEnd.length).equals(pngEnd);
 }
 
-function checkSampleJson(text, { slug, name, sourcePath }) {
+function checkSampleJson(text, { slug, name, sourcePath, workedExample }) {
   let data;
   try {
     data = JSON.parse(text);
@@ -96,17 +101,34 @@ function checkSampleJson(text, { slug, name, sourcePath }) {
     && data.modules.deploymentOption?.status === "proposed"
     && data.modules.deploymentOption.runtimeConnected === false;
   if (!matches) return sampleContractError;
-  return data.sourcePath === sourcePath ? null : permalinkError;
+  if (data.sourcePath !== sourcePath) return permalinkError;
+  return isDeepStrictEqual(data.workedExample, workedExample) ? null : workedExampleError;
 }
 
-function checkSampleBrief(text, { name, publicUrl }) {
+function checkSampleBrief(text, { name, publicUrl, workedExample }) {
   const lines = text.split(/\r?\n/);
   const matches = lines[0] === `# ${name}`
     && lines.some((line) => line.startsWith("> **Unverified sample.** ") && line.includes("human review"))
     && lines.includes("## Risk boundary")
     && lines.some((line) => line.startsWith("**Proposed only.** "));
   if (!matches) return sampleContractError;
-  return lines.includes(`[View the sample in AgentCoach](${publicUrl})`) ? null : permalinkError;
+  if (!lines.includes(`[View the sample in AgentCoach](${publicUrl})`)) return permalinkError;
+
+  const divider = lines.indexOf(workedExampleHeading);
+  if (!workedExample) return divider === -1 ? null : workedExampleError;
+  if (divider === -1 || divider !== lines.lastIndexOf(workedExampleHeading)) return workedExampleError;
+
+  const appendix = lines.slice(divider + 1);
+  const { output } = workedExample;
+  const checkpoints = output.agenda
+    ? output.agenda.map(({ minutes, topic }) => `- ${minutes} min: ${topic}`)
+    : output.gates.map(({ title, rule }) => `- **${title}:** ${rule}`);
+  const boundaries = [
+    `> ${recipeExampleDisclosure}`, `### ${workedExample.title}`, output.summary,
+    ...checkpoints, "### Human review", output.handoff,
+    ...workedExample.reviewChecklist.map((item) => `- ${item}`),
+  ];
+  return boundaries.every((line) => appendix.includes(line)) ? null : workedExampleError;
 }
 
 async function requestHeaders(path) {
